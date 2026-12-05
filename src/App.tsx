@@ -5,17 +5,17 @@ import { useVisionTracking } from '../useVisionTracking';
 import { visionErrorCopy } from '../visionMessages';
 import { DebugOverlay } from './components/DebugOverlay';
 import { EffectsPanel } from './components/EffectsPanel';
-import { CanvasEffectsLayer } from './effects/CanvasEffectsLayer';
+import { CanvasEffectsLayer } from './effects/CanvasEffectsLayer';\nimport { GestureControls } from './components/GestureControls';\nimport { useGestureEngine } from './hooks/useGestureEngine';\nimport type { GestureId, GestureMapping } from '../gestureEngine';
 
 export default function App() {
   const { state, previewLive, videoRef, start, stop, onPreviewPlaying } = useCamera();
   const [debugEnabled, setDebugEnabled] = useState(false);
-  const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
+  const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);\n  const [gestureEnabled, setGestureEnabled] = useState(false);\n  const [gestureMappings, setGestureMappings] = useState<GestureMapping[]>([\n    { gesture: 'thumbs-up', effectId: 'face-sticker', enabled: true },\n    { gesture: 'raised-hand', effectId: 'meme-caption', enabled: true },\n  ]);
   const isRequesting = state.status === 'requesting-permission';
   const isReady = state.status === 'camera-ready';
   const hasError = state.status === 'error';
-  const trackingEnabled = (debugEnabled || Boolean(selectedEffectId)) && isReady && previewLive;
-  const vision = useVisionTracking({ enabled: trackingEnabled, videoRef });
+  const trackingEnabled = (debugEnabled || Boolean(selectedEffectId) || gestureEnabled) && isReady && previewLive;
+  const vision = useVisionTracking({ enabled: trackingEnabled, videoRef });\n  const gestures = useGestureEngine({\n    enabled: gestureEnabled && trackingEnabled && vision.status === 'tracking-ready',\n    latest: vision.latest,\n    onTrigger: (event) => {\n      const mapping = gestureMappings.find((item) => item.gesture === event.gesture && item.enabled);\n      if (mapping) setSelectedEffectId(mapping.effectId);\n    },\n  });\n  const updateGestureMapping = (gesture: GestureId, patch: Partial<GestureMapping>) => {\n    setGestureMappings((current) => current.map((item) => item.gesture === gesture ? { ...item, ...patch } : item));\n  };
   const missingFace = vision.stats.msWithoutFace > 1500;
   const missingHands = vision.stats.msWithoutHand > 1500;
   const visionFailed = vision.status === 'error';
@@ -92,7 +92,7 @@ export default function App() {
           </div>
 
           <aside className="studio__panel">
-            <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />
+            <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />\n            <GestureControls enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} />
             <section className="prose"><h2>Camera privacy</h2><p>Memisite requests camera access only after you choose Start Camera.</p><p>Camera frames are processed locally by MediaPipe in your browser. They are not uploaded or stored by Memisite.</p></section>
             <section className="prose"><h2>Rendering pipeline</h2><p>Effects read the latest face landmarks from the vision service. Canvas 2D draws overlays independently from camera capture and model inference.</p><p>Tracking is capped at 20 inferences per second. Rendering uses requestAnimationFrame and releases its canvas resources when an effect is reset or the camera stops.</p></section>
           </aside>
