@@ -4,20 +4,24 @@ import { cameraErrorCopy } from '../cameraMessages';
 import { useVisionTracking } from '../useVisionTracking';
 import { visionErrorCopy } from '../visionMessages';
 import { DebugOverlay } from './components/DebugOverlay';
+import { EffectsPanel } from './components/EffectsPanel';
+import { CanvasEffectsLayer } from './effects/CanvasEffectsLayer';
 
 export default function App() {
   const { state, previewLive, videoRef, start, stop, onPreviewPlaying } = useCamera();
   const [debugEnabled, setDebugEnabled] = useState(false);
+  const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
   const isRequesting = state.status === 'requesting-permission';
   const isReady = state.status === 'camera-ready';
   const hasError = state.status === 'error';
-  const trackingEnabled = debugEnabled && isReady && previewLive;
+  const trackingEnabled = (debugEnabled || Boolean(selectedEffectId)) && isReady && previewLive;
   const vision = useVisionTracking({ enabled: trackingEnabled, videoRef });
   const missingFace = vision.stats.msWithoutFace > 1500;
   const missingHands = vision.stats.msWithoutHand > 1500;
   const visionFailed = vision.status === 'error';
-  const visionError = visionErrorCopy[vision.error === 'unsupported' ? 'unsupported' :
-    vision.error === 'inference' ? 'inference' : 'model-load'];
+  const visionError = visionErrorCopy[vision.error === 'unsupported' ? 'unsupported' : vision.error === 'inference' ? 'inference' : 'model-load'];
+
+  const resetEffects = () => setSelectedEffectId(null);
 
   return (
     <div className="shell">
@@ -38,7 +42,8 @@ export default function App() {
           <div className="studio__main">
             <div className="stage" data-state={state.status} aria-label="Live camera preview">
               <video ref={videoRef} className="stage__video" autoPlay muted playsInline onPlaying={onPreviewPlaying} aria-label="Your live camera preview" hidden={!isReady} />
-              {trackingEnabled && vision.status === 'tracking-ready' && <DebugOverlay videoRef={videoRef} latest={vision.latest} />}
+              {trackingEnabled && vision.status === 'tracking-ready' && debugEnabled && <DebugOverlay videoRef={videoRef} latest={vision.latest} />}
+              {trackingEnabled && vision.status === 'tracking-ready' && selectedEffectId && <CanvasEffectsLayer videoRef={videoRef} latest={vision.latest} effectId={selectedEffectId} />}
 
               {!isReady && <div className="stage__content" aria-live="polite" aria-atomic="true">
                 {isRequesting ? <><span className="spinner" /><h2 className="stage__title">Waiting for camera access</h2><p className="stage__text">Your browser may ask you to allow camera access. You can cancel at any time.</p></> :
@@ -50,6 +55,9 @@ export default function App() {
 
               {isReady && !previewLive && <div className="stage__content" role="status" aria-live="polite"><span className="spinner" /><h2 className="stage__title">Starting live preview</h2><p className="stage__text">The camera is connected. Waiting for video playback.</p></div>}
               {isReady && previewLive && <div className="live-pill"><span className="live-pill__dot" />LIVE PREVIEW</div>}
+              {trackingEnabled && vision.status === 'loading-model' && <div className="effect-status"><span className="spinner spinner--small" />Loading face tracking…</div>}
+              {trackingEnabled && visionFailed && <div className="effect-status effect-status--error">{visionError.title} — {visionError.body}</div>}
+              {trackingEnabled && vision.status === 'tracking-ready' && selectedEffectId && vision.stats.faces === 0 && missingFace && <div className="effect-status">Move into the frame to activate this face effect.</div>}
             </div>
 
             <div className="capture-bar">
@@ -63,9 +71,8 @@ export default function App() {
               <div className="debug-panel__header"><div><h2 id="debug-title">Landmark debug</h2><p className="debug-panel__subtext">Face mesh and hand skeleton, drawn over the live preview.</p></div>
                 <button className={`btn ${debugEnabled ? 'btn--primary' : 'btn--secondary'}`} onClick={() => setDebugEnabled((enabled) => !enabled)} disabled={!isReady || !previewLive} aria-pressed={debugEnabled}>{debugEnabled ? 'Turn debug off' : 'Debug landmarks'}</button>
               </div>
-
               {!isReady || !previewLive ? <p className="debug-panel__message">Start the camera to enable landmark tracking.</p> :
-                !debugEnabled ? <p className="debug-panel__message">Tracking is off. Models load only when you turn debug on.</p> :
+                !debugEnabled ? <p className="debug-panel__message">Tracking debug is off. Selecting an effect will load face tracking automatically.</p> :
                   vision.status === 'loading-model' ? <div className="debug-panel__message debug-panel__loading"><span className="spinner spinner--small" />Loading face and hand models…</div> :
                     visionFailed ? <div className="debug-panel__message debug-panel__error" role="alert"><strong>{visionError.title}</strong><p>{visionError.body}</p><div className="stage__actions"><button className="btn btn--primary" onClick={vision.retry}>Retry tracking</button><button className="btn btn--secondary" onClick={() => setDebugEnabled(false)}>Continue without tracking</button></div></div> :
                       <>
@@ -79,14 +86,15 @@ export default function App() {
                           missingFace && missingHands ? 'No face or hands detected. Move into the frame and check that the room is well lit.' : 'Looking for a face or hands…' :
                             'Tracking is active. Move your head and hands to check that the landmarks follow.'}</div>
                         {vision.stats.hands.length > 0 && <ul className="confidence-list">{vision.stats.hands.map((hand, index) => <li key={index}>{hand.handedness} hand confidence: {(hand.confidence * 100).toFixed(0)}%</li>)}</ul>}
-                        {vision.stats.faces > 0 && <p className="debug-panel__note">Face landmarks detected. FaceLandmarker does not expose a per-face confidence score.</p>}
+                        {vision.stats.faces > 0 && <p className="debug-panel__note">FaceLandmarker does not expose a per-face confidence score.</p>}
                       </>}
             </section>
           </div>
 
           <aside className="studio__panel">
+            <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />
             <section className="prose"><h2>Camera privacy</h2><p>Memisite requests camera access only after you choose Start Camera.</p><p>Camera frames are processed locally by MediaPipe in your browser. They are not uploaded or stored by Memisite.</p></section>
-            <section className="prose"><h2>Tracking pipeline</h2><p>Face and hand models initialize on demand when debug mode is enabled. Inference is capped at 20 frames per second and paused when the tab is hidden.</p><p>Turn debug off or stop the camera to release the models and tracking loop.</p></section>
+            <section className="prose"><h2>Rendering pipeline</h2><p>Effects read the latest face landmarks from the vision service. Canvas 2D draws overlays independently from camera capture and model inference.</p><p>Tracking is capped at 20 inferences per second. Rendering uses requestAnimationFrame and releases its canvas resources when an effect is reset or the camera stops.</p></section>
           </aside>
         </section>
       </main>
