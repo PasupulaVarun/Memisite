@@ -16,4 +16,5 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run typecheck
+      - run: npm run test:gesture
       - run: npm run build
