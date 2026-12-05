@@ -688,3 +688,27 @@
   .effects-panel__heading { align-items: center; }
   .effects-panel__categories { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
 }
+
+
+/* Gesture-to-effect controls */
+.gesture-controls {
+  display:flex; flex-direction:column; gap:13px; padding:18px;
+  border:1px solid var(--line); border-radius:var(--radius-panel); background:var(--surface);
+}
+.gesture-controls__heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.gesture-controls__heading h2 { font-size:1.15rem; }
+.gesture-controls__heading p,.gesture-controls__note,.gesture-controls__tracking { color:var(--muted); font-size:.84rem; }
+.gesture-controls__note { line-height:1.5; }
+.gesture-controls__tracking { padding:9px 11px; border-radius:var(--radius-control); background:var(--surface-2); }
+.switch-label { display:inline-flex; align-items:center; gap:7px; color:var(--text); font-size:.82rem; font-weight:650; white-space:nowrap; }
+.switch-label input { width:17px; height:17px; accent-color:var(--accent); }
+.switch-label--small { font-size:.78rem; }
+.gesture-controls__list { display:grid; gap:10px; }
+.gesture-rule { display:flex; flex-direction:column; gap:8px; padding:13px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--surface-2); }
+.gesture-rule__top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.gesture-rule__top strong { font-size:.94rem; }
+.gesture-rule__label { color:var(--muted); font-size:.78rem; }
+.gesture-rule select { width:100%; min-height:40px; padding:7px 10px; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--text); }
+.gesture-rule__status { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--muted); font-size:.8rem; }
+.gesture-rule__status strong { color:var(--accent-text); font-variant-numeric:tabular-nums; }
+.gesture-rule__manual { min-height:36px; font-size:.8rem; }
