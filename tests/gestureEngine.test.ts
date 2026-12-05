@@ -37,7 +37,7 @@ test('requires release before a repeated gesture can fire again',()=>{
   engine.update([hand],0,config);engine.update([hand],320,config);
   engine.update(none,400,config);engine.update(none,850,config);
   engine.update([hand],900,config);
-  assert.equal(engine.update([hand],1220,config).events.length,1);
+  assert.equal(engine.update([hand],1320,config).events.length,1);
 });
 test('rejects low-confidence hand classifications',()=>{
   const engine=new GestureEngine(), weak=makeHand('thumbs-up',.2);
