@@ -49,6 +49,7 @@ function gestureScore(hand: HandTrack, id: GestureId): number {
 
 export function scoreGesture(hand: HandTrack, id: GestureId): number {
   const handedness = Math.max(0, Math.min(1, hand.confidence));
+  if (handedness < 0.55) return 0;
   return Math.min(1, gestureScore(hand,id)*0.82+handedness*0.18);
 }
 
