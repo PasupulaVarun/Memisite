@@ -53,7 +53,7 @@ export function CanvasEffectsLayer({ videoRef, latest, effectId }: Props) {
     const canvas=canvasRef.current, video=videoRef.current;
     if(!canvas||!video||!effectId) return;
     const ctx=canvas.getContext('2d'); if(!ctx) return;
-    let raf=0, width=0, height=0, last=performance.now(), smooth:Target|null=null;
+    let raf=0, width=0, height=0, last=performance.now(), smooth:Target|null=null, smoothPoints:{x:number;y:number;z?:number}[]|null=null;
     const resize=()=>{ const r=canvas.getBoundingClientRect(), dpr=Math.max(1,window.devicePixelRatio||1); width=r.width;height=r.height;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0); };
     const observer=new ResizeObserver(resize); observer.observe(canvas); resize();
     const render=(now:number)=>{
@@ -67,12 +67,14 @@ export function CanvasEffectsLayer({ videoRef, latest, effectId }: Props) {
             const alpha=1-Math.exp(-dt/42);
             if(!smooth)smooth=next;
             else smooth={x:smooth.x+(next.x-smooth.x)*alpha,y:smooth.y+(next.y-smooth.y)*alpha,scale:smooth.scale+(next.scale-smooth.scale)*alpha,angle:smooth.angle+Math.atan2(Math.sin(next.angle-smooth.angle),Math.cos(next.angle-smooth.angle))*alpha};
+            if(!smoothPoints) smoothPoints=face.landmarks.map((p)=>({x:p.x,y:p.y,z:p.z}));
+            else smoothPoints=face.landmarks.map((p,i)=>{const old=smoothPoints?.[i]??p;return {x:old.x+(p.x-old.x)*alpha,y:old.y+(p.y-old.y)*alpha,z:p.z};});
             if(effectId==='face-sticker') drawSticker(ctx,smooth);
-            if(effectId==='comic-glasses') drawGlasses(ctx,face.landmarks,frame);
+            if(effectId==='comic-glasses') drawGlasses(ctx,smoothPoints,frame);
             if(effectId==='meme-caption') drawCaption(ctx,smooth);
           }
-        } else smooth=null;
-      } else smooth=null;
+        } else { smooth=null; smoothPoints=null; }
+      } else { smooth=null; smoothPoints=null; }
       raf=requestAnimationFrame(render);
     };
     raf=requestAnimationFrame(render);
