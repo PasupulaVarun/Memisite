@@ -16,7 +16,7 @@ export function useGestureEngine({enabled,latest,config,onTrigger}:Options){
     const engine=engineRef.current!;
     engine.reset();setTrackingLost(false);
     if(!enabled){setStatuses([]);return;}
-    let raf=0,lastTimestamp=-1,lastUiUpdate=0;
+    let raf=0,lastTimestamp=-1,lastUiUpdate=0,lastResultAt=0;
     const tick=(now:number)=>{
       const current=latest.current;
       if(current && current.result.timestampMs!==lastTimestamp){
@@ -24,7 +24,7 @@ export function useGestureEngine({enabled,latest,config,onTrigger}:Options){
         const update=engine.update(current.result.hands,current.result.timestampMs,configRef.current);
         for(const event of update.events) callbackRef.current(event);
         if(now-lastUiUpdate>120){setStatuses(update.statuses);setTrackingLost(update.trackingLost);lastUiUpdate=now;}
-      } else if(!current && now-lastUiUpdate>200){
+      } else if((!lastResultAt || now-lastResultAt>1000) && now-lastUiUpdate>200){
         setTrackingLost(true);
         setStatuses((old)=>old.map((s)=>({...s,phase:'tracking-lost',held:false})));
         lastUiUpdate=now;
