@@ -76,7 +76,15 @@ export default function App() {
                 </div>
               )}
 
-              {isReady && (
+              {isReady && !previewLive && (
+                <div className="stage__content" role="status" aria-live="polite">
+                  <span className="spinner" aria-hidden="true" />
+                  <h2 className="stage__title">Starting live preview</h2>
+                  <p className="stage__text">The camera is connected. Waiting for video playback.</p>
+                </div>
+              )}
+
+              {isReady && previewLive && (
                 <div className="live-pill">
                   <span className="live-pill__dot" aria-hidden="true" />
                   {previewLive ? 'LIVE PREVIEW' : 'CAMERA CONNECTED'}
