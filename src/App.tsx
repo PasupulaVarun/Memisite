@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCamera } from '../useCamera';
 import { cameraErrorCopy } from '../cameraMessages';
 import { useVisionTracking } from '../useVisionTracking';
@@ -9,9 +9,17 @@ import { CanvasEffectsLayer } from './effects/CanvasEffectsLayer';
 import { GestureControls } from './components/GestureControls';
 import { useGestureEngine } from './hooks/useGestureEngine';
 import type { GestureId, GestureMapping } from '../gestureEngine';
+import { createCaptureFilename, createStudioCapture, downloadCapture } from '../captureImage';
+import { CaptureReview } from './components/CaptureReview';
 
 export default function App() {
   const { state, previewLive, videoRef, start, stop, onPreviewPlaying } = useCamera();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [captureBlob, setCaptureBlob] = useState<Blob | null>(null);
+  const [captureUrl, setCaptureUrl] = useState<string | null>(null);
+  const [captureFilename, setCaptureFilename] = useState('');
+  const [captureError, setCaptureError] = useState<string | null>(null);
+  const [isReviewingCapture, setIsReviewingCapture] = useState(false);
   const [debugEnabled, setDebugEnabled] = useState(false);
   const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
   const [gestureEnabled, setGestureEnabled] = useState(false);
@@ -42,6 +50,46 @@ export default function App() {
 
   const resetEffects = () => setSelectedEffectId(null);
 
+  useEffect(() => () => {
+    if (captureUrl) URL.revokeObjectURL(captureUrl);
+  }, [captureUrl]);
+
+  const handleCapture = async () => {
+    const stage = stageRef.current;
+    const video = videoRef.current;
+    if (!stage || !video || !isReady || !previewLive) return;
+    setCaptureError(null);
+    try {
+      const overlay = stage.querySelector<HTMLCanvasElement>('.effects__canvas');
+      const blob = await createStudioCapture({ video, overlay, stage });
+      const url = URL.createObjectURL(blob);
+      setCaptureUrl(url);
+      setCaptureBlob(blob);
+      setCaptureFilename(createCaptureFilename());
+      setIsReviewingCapture(true);
+    } catch (error) {
+      setCaptureError(error instanceof Error ? error.message : 'Photo capture failed. Your live preview is still available; try again.');
+    }
+  };
+
+  const handleDownload = () => {
+    if (!captureBlob || !captureFilename) return;
+    try {
+      downloadCapture(captureBlob, captureFilename);
+      setCaptureError(null);
+    } catch (error) {
+      setCaptureError(error instanceof Error ? error.message : 'Download failed. Your captured preview is still available; try again.');
+    }
+  };
+
+  const handleRetake = () => {
+    setIsReviewingCapture(false);
+    setCaptureBlob(null);
+    setCaptureUrl(null);
+    setCaptureFilename('');
+    setCaptureError(null);
+  };
+
   return (
     <div className="shell">
       <header className="topnav"><div className="topnav__inner">
@@ -53,13 +101,15 @@ export default function App() {
 
       <main className="shell__main page">
         <div className="page-header"><div>
-          <h1 className="page-header__title">Your creative studio</h1>
-          <p className="page-header__intro">Start your camera when you are ready. Face and hand tracking runs locally in this browser; video frames are never uploaded.</p>
+          <h1 className="page-header__title">{isReviewingCapture ? 'Your photo' : 'Your creative studio'}</h1>
+          <p className="page-header__intro">{isReviewingCapture ? 'Review the finished image before downloading it.' : 'Start your camera when you are ready. Face and hand tracking runs locally in this browser; video frames are never uploaded.'}</p>
         </div></div>
 
-        <section className="studio" aria-label="Camera studio">
+        {isReviewingCapture && captureUrl && captureFilename ? (
+          <CaptureReview src={captureUrl} filename={captureFilename} error={captureError} onDownload={handleDownload} onRetake={handleRetake} onReturn={() => setIsReviewingCapture(false)} />
+        ) : <section className="studio" aria-label="Camera studio">
           <div className="studio__main">
-            <div className="stage" data-state={state.status} aria-label="Live camera preview">
+            <div ref={stageRef} className="stage" data-state={state.status} aria-label="Live camera preview">
               <video ref={videoRef} className="stage__video" autoPlay muted playsInline onPlaying={onPreviewPlaying} aria-label="Your live camera preview" hidden={!isReady} />
               {trackingEnabled && vision.status === 'tracking-ready' && debugEnabled && <DebugOverlay videoRef={videoRef} latest={vision.latest} />}
               {trackingEnabled && vision.status === 'tracking-ready' && selectedEffectId && <CanvasEffectsLayer videoRef={videoRef} latest={vision.latest} effectId={selectedEffectId} />}
@@ -80,10 +130,13 @@ export default function App() {
             </div>
 
             <div className="capture-bar">
+              <button className="btn btn--primary" onClick={handleCapture} disabled={!isReady || !previewLive}>Capture Photo</button>
               {isReady ? <button className="btn btn--secondary" onClick={stop}>Stop Camera</button> :
                 isRequesting ? <button className="btn btn--secondary" onClick={stop}>Cancel Request</button> :
-                  <button className="btn btn--primary" onClick={start}>{hasError ? 'Try Again' : 'Start Camera'}</button>}
-              <p className="capture-bar__hint">{isReady ? 'Camera is active. Stop it when you finish.' : 'Camera permission is requested only after you press Start Camera.'}</p>
+                  <button className="btn btn--secondary" onClick={start}>{hasError ? 'Try Again' : 'Start Camera'}</button>}
+              {captureBlob && <button className="btn btn--secondary" onClick={() => setIsReviewingCapture(true)}>Review last capture</button>}
+              <p className="capture-bar__hint">{isReady ? 'Capture includes the mirrored camera frame and active visual effects.' : 'Start the camera to take a photo. Images stay on this device.'}</p>
+              {captureError && <p className="capture-review__error" role="alert">{captureError}</p>}
             </div>
 
             <section className="debug-panel" aria-labelledby="debug-title">
@@ -116,7 +169,7 @@ export default function App() {
             <section className="prose"><h2>Camera privacy</h2><p>Memisite requests camera access only after you choose Start Camera.</p><p>Camera frames are processed locally by MediaPipe in your browser. They are not uploaded or stored by Memisite.</p></section>
             <section className="prose"><h2>Rendering pipeline</h2><p>Effects read the latest face landmarks from the vision service. Canvas 2D draws overlays independently from camera capture and model inference.</p><p>Tracking is capped at 20 inferences per second. Rendering uses requestAnimationFrame and releases its canvas resources when an effect is reset or the camera stops.</p></section>
           </aside>
-        </section>
+        </section>}
       </main>
       <footer className="footer"><div className="footer__inner"><span>Memisite · Make memes move with you.</span><span>Camera and landmark processing stay on your device.</span></div></footer>
     </div>
