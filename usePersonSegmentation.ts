@@ -32,13 +32,13 @@ export function usePersonSegmentation(enabled: boolean, videoRef: RefObject<HTML
         return;
       }
       segmenter = instance;
-      setStatus('ready');
       const tick = (now: number) => {
         if (cancelled) return;
         if (!document.hidden && video.readyState >= 2 && now - lastRun >= 1000 / fps) {
           lastRun = now;
           try {
             latest.current = segmenter?.segment(video, now) ?? null;
+            if (latest.current) setStatus('ready');
           } catch {
             setError('Person segmentation stopped unexpectedly. The original camera background is still available.');
             setStatus('error');
