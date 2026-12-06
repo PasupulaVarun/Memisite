@@ -77,8 +77,8 @@ export class TrackingLoop {
   private processedSinceStats = 0;
   private inferenceMsAverage = 0;
   private latest: TrackingResult | null = null;
-  private inferenceCanvas = document.createElement('canvas');
-  private inferenceContext = this.inferenceCanvas.getContext('2d');
+  private inferenceCanvas: HTMLCanvasElement | null = null;
+  private inferenceContext: CanvasRenderingContext2D | null = null;
   private readonly inferenceMaxDimension = getDeviceProfile().maxInferenceDimension;
 
   constructor(
@@ -106,8 +106,12 @@ export class TrackingLoop {
     this.running = false;
     this.cancelFrame?.();
     this.cancelFrame = null;
-    this.inferenceCanvas.width = 1;
-    this.inferenceCanvas.height = 1;
+    if (this.inferenceCanvas) {
+      this.inferenceCanvas.width = 1;
+      this.inferenceCanvas.height = 1;
+    }
+    this.inferenceCanvas = null;
+    this.inferenceContext = null;
   }
 
   private readonly tick = (): void => {
@@ -133,7 +137,11 @@ export class TrackingLoop {
       const scale = Math.min(1, this.inferenceMaxDimension / Math.max(this.video.videoWidth, this.video.videoHeight));
       const width = Math.max(1, Math.round(this.video.videoWidth * scale));
       const height = Math.max(1, Math.round(this.video.videoHeight * scale));
-      if (!this.inferenceContext) throw new VisionError('inference', new Error('Could not create inference canvas'));
+      if (!this.inferenceCanvas) {
+        this.inferenceCanvas = document.createElement('canvas');
+        this.inferenceContext = this.inferenceCanvas.getContext('2d');
+      }
+      if (!this.inferenceContext || !this.inferenceCanvas) throw new VisionError('inference', new Error('Could not create inference canvas'));
       if (this.inferenceCanvas.width !== width || this.inferenceCanvas.height !== height) {
         this.inferenceCanvas.width = width;
         this.inferenceCanvas.height = height;
