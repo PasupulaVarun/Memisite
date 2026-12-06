@@ -12,17 +12,22 @@ export function drawStudioComposition(
   height: number,
   video: HTMLVideoElement,
   overlay: HTMLCanvasElement | null,
+  virtualBackground: HTMLCanvasElement | null = null,
 ): void {
   context.fillStyle = '#000';
   context.fillRect(0, 0, width, height);
 
   const frame = containRect(width, height, video.videoWidth, video.videoHeight);
-  context.save();
-  // Match the mirrored selfie preview while retaining the video's full frame.
-  context.translate(width, 0);
-  context.scale(-1, 1);
-  context.drawImage(video, frame.x, frame.y, frame.width, frame.height);
-  context.restore();
+  if (virtualBackground && virtualBackground.width > 0 && virtualBackground.height > 0) {
+    context.drawImage(virtualBackground, 0, 0, virtualBackground.width, virtualBackground.height, 0, 0, width, height);
+  } else {
+    context.save();
+    // Match the mirrored selfie preview while retaining the video's full frame.
+    context.translate(width, 0);
+    context.scale(-1, 1);
+    context.drawImage(video, frame.x, frame.y, frame.width, frame.height);
+    context.restore();
+  }
 
   // The effects canvas already contains the exact sticker/caption/filter pixels
   // shown in the studio. Scale its backing store to the exported stage size.
@@ -47,7 +52,8 @@ export async function createStudioCapture(source: StudioCaptureSource): Promise<
   if (!context) throw new Error('This browser could not create an image canvas.');
 
   context.scale(pixelRatio, pixelRatio);
-  drawStudioComposition(context, bounds.width, bounds.height, video, overlay);
+  const virtualBackground = stage.querySelector<HTMLCanvasElement>('.virtual-background__canvas');
+  drawStudioComposition(context, bounds.width, bounds.height, video, overlay, virtualBackground);
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
