@@ -1,5 +1,6 @@
 import { VisionError, type TrackingResult, type TrackingStats } from './types';
 import type { VisionService } from './visionService';
+import { getDeviceProfile } from './deviceProfile';
 
 /**
  * Feeds video frames to the vision service at a capped rate. It never renders
@@ -20,7 +21,7 @@ export interface LoopOptions {
 }
 
 export const defaultLoopOptions: LoopOptions = {
-  maxFps: 20,
+  maxFps: getDeviceProfile().maxFps,
   maxConsecutiveErrors: 5,
   statsIntervalMs: 250,
 };
@@ -76,6 +77,9 @@ export class TrackingLoop {
   private processedSinceStats = 0;
   private inferenceMsAverage = 0;
   private latest: TrackingResult | null = null;
+  private inferenceCanvas = document.createElement('canvas');
+  private inferenceContext = this.inferenceCanvas.getContext('2d');
+  private readonly inferenceMaxDimension = getDeviceProfile().maxInferenceDimension;
 
   constructor(
     private readonly service: VisionService,
@@ -102,6 +106,8 @@ export class TrackingLoop {
     this.running = false;
     this.cancelFrame?.();
     this.cancelFrame = null;
+    this.inferenceCanvas.width = 1;
+    this.inferenceCanvas.height = 1;
   }
 
   private readonly tick = (): void => {
@@ -124,7 +130,16 @@ export class TrackingLoop {
 
     this.lastRunAt = now;
     try {
-      const result = this.service.detect(this.video, now);
+      const scale = Math.min(1, this.inferenceMaxDimension / Math.max(this.video.videoWidth, this.video.videoHeight));
+      const width = Math.max(1, Math.round(this.video.videoWidth * scale));
+      const height = Math.max(1, Math.round(this.video.videoHeight * scale));
+      if (!this.inferenceContext) throw new VisionError('inference', new Error('Could not create inference canvas'));
+      if (this.inferenceCanvas.width !== width || this.inferenceCanvas.height !== height) {
+        this.inferenceCanvas.width = width;
+        this.inferenceCanvas.height = height;
+      }
+      this.inferenceContext.drawImage(this.video, 0, 0, width, height);
+      const result = this.service.detect(this.inferenceCanvas, now, this.video.videoWidth, this.video.videoHeight);
       this.consecutiveErrors = 0;
       this.latest = result;
       this.processedSinceStats++;
