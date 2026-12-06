@@ -77,17 +77,45 @@ export function createCaptureFilename(date = new Date()): string {
   return `memisite-capture-${stamp}.png`;
 }
 
-export function downloadCapture(blob: Blob, filename: string): void {
+export type CaptureExportMode = 'share-sheet' | 'download-link';
+
+export function chooseCaptureExportMode(canShareFiles: boolean): CaptureExportMode {
+  return canShareFiles ? 'share-sheet' : 'download-link';
+}
+
+/**
+ * Prefer the native file share sheet on mobile browsers that support file
+ * sharing (notably iOS Safari and Android Chrome). Other browsers use a
+ * normal download link. A dismissed share sheet is not treated as an error.
+ */
+export async function downloadCapture(blob: Blob, filename: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  if (typeof File !== 'undefined' && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    const file = new File([blob], filename, { type: blob.type || 'image/png' });
+    const canShareFiles = typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+    if (chooseCaptureExportMode(canShareFiles) === 'share-sheet') {
+      try {
+        await navigator.share({ files: [file], title: 'Memisite photo' });
+        return 'shared';
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
+        // A browser may expose share() but reject file sharing at runtime.
+      }
+    }
+  }
+
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
+  anchor.rel = 'noopener';
   anchor.style.display = 'none';
   document.body.appendChild(anchor);
   try {
     anchor.click();
+    return 'downloaded';
   } finally {
     anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    // Keep the object URL alive long enough for slower mobile download managers.
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
   }
 }
