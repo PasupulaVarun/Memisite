@@ -2,6 +2,7 @@ import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react'
 import { containRect } from '../../overlayGeometry';
 import type { LatestTracking } from '../../useVisionTracking';
 import { effectRegistry } from '../../effectRegistry';
+import { getDeviceProfile } from '../../deviceProfile';
 
 interface Props { videoRef: RefObject<HTMLVideoElement | null>; latest: MutableRefObject<LatestTracking | null>; effectId: string | null; }
 interface P { x: number; y: number; }
@@ -54,7 +55,7 @@ export function CanvasEffectsLayer({ videoRef, latest, effectId }: Props) {
     if(!canvas||!video||!effectId) return;
     const ctx=canvas.getContext('2d'); if(!ctx) return;
     let raf=0, width=0, height=0, last=performance.now(), smooth:Target|null=null, smoothPoints:{x:number;y:number;z?:number}[]|null=null;
-    const resize=()=>{ const r=canvas.getBoundingClientRect(), dpr=Math.min(1.5,Math.max(1,window.devicePixelRatio||1)); width=r.width;height=r.height;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0); };
+    const resize=()=>{ const r=canvas.getBoundingClientRect(), dpr=Math.min(getDeviceProfile().canvasPixelRatio,Math.max(1,window.devicePixelRatio||1)); width=r.width;height=r.height;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0); };
     const observer=new ResizeObserver(resize); observer.observe(canvas); resize();
     const render=(now:number)=>{
       const dt=Math.min(64,Math.max(0,now-last));last=now;ctx.clearRect(0,0,width,height);
