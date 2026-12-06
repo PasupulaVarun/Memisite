@@ -63,8 +63,8 @@ export class VisionService {
       const hands = backend.detectHands(source, timestampMs);
       return {
         timestampMs,
-        frameWidth: frameWidth ?? (source instanceof HTMLVideoElement ? source.videoWidth : source.width),
-        frameHeight: frameHeight ?? (source instanceof HTMLVideoElement ? source.videoHeight : source.height),
+        frameWidth: frameWidth ?? ('videoWidth' in source ? source.videoWidth : source.width),
+        frameHeight: frameHeight ?? ('videoHeight' in source ? source.videoHeight : source.height),
         faces,
         hands,
         inferenceMs: performance.now() - started,
