@@ -81,8 +81,8 @@ export default function App() {
   const handleDownload = async () => {
     if (!captureBlob || !captureFilename) return;
     try {
-      const result = await downloadCapture(captureBlob, captureFilename);
-      setCaptureError(result === 'shared' ? 'Choose Save Image or Save to Files in the share sheet.' : null);
+      await downloadCapture(captureBlob, captureFilename);
+      setCaptureError(null);
     } catch (error) {
       setCaptureError(error instanceof Error ? error.message : 'Download failed. Your captured preview is still available; try again.');
     }
