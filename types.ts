@@ -49,8 +49,8 @@ export class VisionError extends Error {
 
 /** What the vision service needs from a model runtime. Keeps MediaPipe behind one seam. */
 export interface LandmarkerBackend {
-  detectFaces(video: HTMLVideoElement, timestampMs: number): FaceTrack[];
-  detectHands(video: HTMLVideoElement, timestampMs: number): HandTrack[];
+  detectFaces(source: HTMLVideoElement | HTMLCanvasElement, timestampMs: number): FaceTrack[];
+  detectHands(source: HTMLVideoElement | HTMLCanvasElement, timestampMs: number): HandTrack[];
   /** Releases the models. Must be safe to call more than once. */
   close(): void;
 }
