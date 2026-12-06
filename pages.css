@@ -712,3 +712,17 @@
 .gesture-rule__status { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--muted); font-size:.8rem; }
 .gesture-rule__status strong { color:var(--accent-text); font-variant-numeric:tabular-nums; }
 .gesture-rule__manual { min-height:36px; font-size:.8rem; }
+
+
+/* Photo capture and review */
+.capture-review { display:flex; flex-direction:column; gap:16px; max-width:900px; margin:0 auto 36px; padding:20px; border:1px solid var(--line); border-radius:var(--radius-panel); background:var(--surface); }
+.capture-review__header { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; }
+.capture-review__header h2 { font-size:1.35rem; }
+.capture-review__header p:not(.capture-review__eyebrow) { margin-top:5px; color:var(--muted); }
+.capture-review__eyebrow { color:var(--accent-text); font-size:.75rem; font-weight:800; letter-spacing:.12em; }
+.capture-review__image-wrap { display:grid; place-items:center; overflow:hidden; border:1px solid var(--line); border-radius:var(--radius-control); background:#08070c; }
+.capture-review__image { display:block; width:100%; max-height:72vh; object-fit:contain; }
+.capture-review__filename,.capture-review__privacy { color:var(--muted); font-size:.84rem; overflow-wrap:anywhere; }
+.capture-review__error { color:#ff8fa3; font-size:.88rem; }
+.capture-review__actions { display:flex; flex-wrap:wrap; gap:10px; }
+@media (max-width:520px) { .capture-review { padding:14px; } .capture-review__actions .btn { width:100%; } }
