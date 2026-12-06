@@ -2,6 +2,7 @@ import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react'
 import type { SegmentationMask } from '../../personSegmentation';
 import { containRect } from '../../overlayGeometry';
 import { categoryMaskToAlpha } from '../../segmentationMask';
+import { getDeviceProfile } from '../../deviceProfile';
 
 interface Props {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -31,7 +32,7 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
     let maskTimestamp = -1;
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      pixelRatio = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
+      pixelRatio = Math.min(getDeviceProfile().canvasPixelRatio, Math.max(1, window.devicePixelRatio || 1));
       width = rect.width;
       height = rect.height;
       canvas.width = Math.max(1, Math.round(width * pixelRatio));
