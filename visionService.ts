@@ -50,7 +50,7 @@ export class VisionService {
   }
 
   /** Runs both models on the current video frame. Throws VisionError('inference') on failure. */
-  detect(video: HTMLVideoElement, nowMs: number): TrackingResult {
+  detect(source: HTMLVideoElement | HTMLCanvasElement, nowMs: number, frameWidth?: number, frameHeight?: number): TrackingResult {
     const backend = this.backend;
     if (!backend) throw new VisionError('inference', new Error('Models are not loaded'));
 
@@ -59,12 +59,12 @@ export class VisionService {
 
     const started = performance.now();
     try {
-      const faces = backend.detectFaces(video, timestampMs);
-      const hands = backend.detectHands(video, timestampMs);
+      const faces = backend.detectFaces(source, timestampMs);
+      const hands = backend.detectHands(source, timestampMs);
       return {
         timestampMs,
-        frameWidth: video.videoWidth,
-        frameHeight: video.videoHeight,
+        frameWidth: frameWidth ?? (source instanceof HTMLVideoElement ? source.videoWidth : source.width),
+        frameHeight: frameHeight ?? (source instanceof HTMLVideoElement ? source.videoHeight : source.height),
         faces,
         hands,
         inferenceMs: performance.now() - started,
