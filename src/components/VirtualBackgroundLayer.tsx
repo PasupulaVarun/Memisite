@@ -1,5 +1,6 @@
 import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react';
 import type { SegmentationMask } from '../../personSegmentation';
+import { containRect } from '../../overlayGeometry';
 
 interface Props {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -26,6 +27,7 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
     let height = 0;
     let pixelRatio = 1;
     let lastMask: SegmentationMask | null = null;
+    let maskTimestamp = -1;
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       pixelRatio = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
@@ -43,9 +45,10 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
 
     const render = () => {
       const mask = latest.current;
-      if (mask) lastMask = mask;
+      if (mask && mask.timestampMs !== maskTimestamp) { lastMask = mask; maskTimestamp = mask.timestampMs; }
       ctx.clearRect(0, 0, width, height);
       if (video.readyState >= 2 && video.videoWidth && lastMask) {
+        const frame = containRect(width, height, video.videoWidth, video.videoHeight);
         if (background === 'studio') {
           const gradient = ctx.createLinearGradient(0, 0, width, height);
           gradient.addColorStop(0, '#21143e');
@@ -57,12 +60,14 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
           ctx.filter = 'blur(16px)';
           ctx.translate(width, 0);
           ctx.scale(-1, 1);
-          ctx.drawImage(video, 0, 0, width, height);
+          ctx.drawImage(video, frame.x, frame.y, frame.width, frame.height);
           ctx.restore();
         }
 
-        maskCanvas.width = lastMask.width;
-        maskCanvas.height = lastMask.height;
+        if (maskCanvas.width !== lastMask.width || maskCanvas.height !== lastMask.height) {
+          maskCanvas.width = lastMask.width;
+          maskCanvas.height = lastMask.height;
+        }
         const image = maskCtx.createImageData(lastMask.width, lastMask.height);
         for (let i = 0; i < lastMask.data.length; i++) {
           const alpha = lastMask.data[i] > 0 ? 255 : 0;
@@ -78,10 +83,13 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
         personCtx.save();
         personCtx.translate(personCanvas.width, 0);
         personCtx.scale(-1, 1);
-        personCtx.drawImage(video, 0, 0, personCanvas.width, personCanvas.height);
+        personCtx.drawImage(video, frame.x * pixelRatio, frame.y * pixelRatio, frame.width * pixelRatio, frame.height * pixelRatio);
         personCtx.restore();
         personCtx.globalCompositeOperation = 'destination-in';
-        personCtx.drawImage(maskCanvas, 0, 0, personCanvas.width, personCanvas.height);
+        personCtx.translate(personCanvas.width, 0);
+        personCtx.scale(-1, 1);
+        personCtx.drawImage(maskCanvas, frame.x * pixelRatio, frame.y * pixelRatio, frame.width * pixelRatio, frame.height * pixelRatio);
+        personCtx.restore();
         personCtx.globalCompositeOperation = 'source-over';
         ctx.drawImage(personCanvas, 0, 0, width, height);
       }
