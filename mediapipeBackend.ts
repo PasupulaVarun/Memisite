@@ -77,16 +77,16 @@ export async function createMediaPipeBackend(): Promise<LandmarkerBackend> {
   let closed = false;
 
   return {
-    detectFaces(video, timestampMs): FaceTrack[] {
-      const result = face.detectForVideo(video, timestampMs);
+    detectFaces(source, timestampMs): FaceTrack[] {
+      const result = face.detectForVideo(source, timestampMs);
       return result.faceLandmarks.map((points: RawLandmark[]) => ({
         landmarks: toLandmarks(points),
         confidence: null,
       }));
     },
 
-    detectHands(video, timestampMs): HandTrack[] {
-      const result = hand.detectForVideo(video, timestampMs) as {
+    detectHands(source, timestampMs): HandTrack[] {
+      const result = hand.detectForVideo(source, timestampMs) as {
         landmarks: RawLandmark[][];
         handedness?: RawCategory[][];
         handednesses?: RawCategory[][]; // older package versions
