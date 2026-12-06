@@ -1,5 +1,3 @@
-import { getDeviceProfile } from './deviceProfile';
-
 const base = import.meta.env.BASE_URL;
 const WASM_PATH = `${base}mediapipe/wasm`;
 const MODEL_PATH = `${base}models/selfie_segmenter.tflite`;
@@ -20,8 +18,7 @@ export interface PersonSegmenter {
 export async function createPersonSegmenter(): Promise<PersonSegmenter> {
   const { FilesetResolver, ImageSegmenter } = await import('@mediapipe/tasks-vision');
   const fileset = await FilesetResolver.forVisionTasks(WASM_PATH);
-  const profile = getDeviceProfile();
-  let segmenter: ImageSegmenter;
+  let segmenter: Awaited<ReturnType<typeof ImageSegmenter.createFromOptions>>;
   try {
     segmenter = await ImageSegmenter.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: MODEL_PATH, delegate: 'GPU' },
