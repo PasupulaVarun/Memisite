@@ -45,7 +45,23 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
 
     const render = () => {
       const mask = latest.current;
-      if (mask && mask.timestampMs !== maskTimestamp) { lastMask = mask; maskTimestamp = mask.timestampMs; }
+      if (mask && mask.timestampMs !== maskTimestamp) {
+        lastMask = mask;
+        maskTimestamp = mask.timestampMs;
+        if (maskCanvas.width !== mask.width || maskCanvas.height !== mask.height) {
+          maskCanvas.width = mask.width;
+          maskCanvas.height = mask.height;
+        }
+        const image = maskCtx.createImageData(mask.width, mask.height);
+        for (let i = 0; i < mask.data.length; i++) {
+          const offset = i * 4;
+          image.data[offset] = 255;
+          image.data[offset + 1] = 255;
+          image.data[offset + 2] = 255;
+          image.data[offset + 3] = mask.data[i] > 0 ? 255 : 0;
+        }
+        maskCtx.putImageData(image, 0, 0);
+      }
       ctx.clearRect(0, 0, width, height);
       if (video.readyState >= 2 && video.videoWidth && lastMask) {
         const frame = containRect(width, height, video.videoWidth, video.videoHeight);
@@ -64,27 +80,13 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
           ctx.restore();
         }
 
-        if (maskCanvas.width !== lastMask.width || maskCanvas.height !== lastMask.height) {
-          maskCanvas.width = lastMask.width;
-          maskCanvas.height = lastMask.height;
-        }
-        const image = maskCtx.createImageData(lastMask.width, lastMask.height);
-        for (let i = 0; i < lastMask.data.length; i++) {
-          const alpha = lastMask.data[i] > 0 ? 255 : 0;
-          const offset = i * 4;
-          image.data[offset] = 255;
-          image.data[offset + 1] = 255;
-          image.data[offset + 2] = 255;
-          image.data[offset + 3] = alpha;
-        }
-        maskCtx.putImageData(image, 0, 0);
-
         personCtx.clearRect(0, 0, personCanvas.width, personCanvas.height);
         personCtx.save();
         personCtx.translate(personCanvas.width, 0);
         personCtx.scale(-1, 1);
         personCtx.drawImage(video, frame.x * pixelRatio, frame.y * pixelRatio, frame.width * pixelRatio, frame.height * pixelRatio);
         personCtx.restore();
+        personCtx.save();
         personCtx.globalCompositeOperation = 'destination-in';
         personCtx.translate(personCanvas.width, 0);
         personCtx.scale(-1, 1);
