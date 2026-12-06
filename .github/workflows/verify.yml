@@ -19,4 +19,5 @@ jobs:
       - run: npm run test:gesture
       - run: npm run test:capture
       - run: npm run test:device
+      - run: npm run test:responsive
       - run: npm run build
