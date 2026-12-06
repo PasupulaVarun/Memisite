@@ -33,7 +33,7 @@ export function drawStudioComposition(
 
 export async function createStudioCapture(source: StudioCaptureSource): Promise<Blob> {
   const { video, overlay, stage } = source;
-  if (!video.videoWidth || !video.readyState < 2) {
+  if (!video.videoWidth || video.readyState < 2) {
     throw new Error('The camera frame is not ready yet. Wait for the live preview and try again.');
   }
   const bounds = stage.getBoundingClientRect();
