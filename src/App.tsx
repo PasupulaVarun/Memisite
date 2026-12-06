@@ -11,6 +11,9 @@ import { useGestureEngine } from './hooks/useGestureEngine';
 import type { GestureId, GestureMapping } from '../gestureEngine';
 import { createCaptureFilename, createStudioCapture, downloadCapture } from '../captureImage';
 import { CaptureReview } from './components/CaptureReview';
+import { usePersonSegmentation } from '../usePersonSegmentation';
+import { VirtualBackgroundLayer } from './components/VirtualBackgroundLayer';
+import { VirtualBackgroundControls } from './components/VirtualBackgroundControls';
 
 export default function App() {
   const { state, previewLive, videoRef, start, stop, onPreviewPlaying } = useCamera();
@@ -23,6 +26,8 @@ export default function App() {
   const [debugEnabled, setDebugEnabled] = useState(false);
   const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
   const [gestureEnabled, setGestureEnabled] = useState(false);
+  const [virtualBackgroundEnabled, setVirtualBackgroundEnabled] = useState(false);
+  const [virtualBackgroundStyle, setVirtualBackgroundStyle] = useState<'blur' | 'studio'>('blur');
   const [gestureMappings, setGestureMappings] = useState<GestureMapping[]>([
     { gesture: 'thumbs-up', effectId: 'face-sticker', enabled: true },
     { gesture: 'raised-hand', effectId: 'meme-caption', enabled: true },
@@ -32,6 +37,7 @@ export default function App() {
   const hasError = state.status === 'error';
   const trackingEnabled = (debugEnabled || Boolean(selectedEffectId) || gestureEnabled) && isReady && previewLive;
   const vision = useVisionTracking({ enabled: trackingEnabled, videoRef });
+  const segmentation = usePersonSegmentation(virtualBackgroundEnabled && isReady && previewLive, videoRef);
   const gestures = useGestureEngine({
     enabled: gestureEnabled && trackingEnabled && vision.status === 'tracking-ready',
     latest: vision.latest,
@@ -109,8 +115,9 @@ export default function App() {
           <CaptureReview src={captureUrl} filename={captureFilename} error={captureError} onDownload={handleDownload} onRetake={handleRetake} onReturn={() => setIsReviewingCapture(false)} />
         ) : <section className="studio" aria-label="Camera studio">
           <div className="studio__main">
-            <div ref={stageRef} className="stage" data-state={state.status} aria-label="Live camera preview">
+            <div ref={stageRef} className={`stage ${segmentation.status === "ready" ? "stage--virtual-background" : ""}`} data-state={state.status} aria-label="Live camera preview">
               <video ref={videoRef} className="stage__video" autoPlay muted playsInline onPlaying={onPreviewPlaying} aria-label="Your live camera preview" hidden={!isReady} />
+              {segmentation.status === 'ready' && <VirtualBackgroundLayer videoRef={videoRef} latest={segmentation.latest} background={virtualBackgroundStyle} />}
               {trackingEnabled && vision.status === 'tracking-ready' && debugEnabled && <DebugOverlay videoRef={videoRef} latest={vision.latest} />}
               {trackingEnabled && vision.status === 'tracking-ready' && selectedEffectId && <CanvasEffectsLayer videoRef={videoRef} latest={vision.latest} effectId={selectedEffectId} />}
 
@@ -165,6 +172,7 @@ export default function App() {
 
           <aside className="studio__panel">
             <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />
+            <VirtualBackgroundControls enabled={virtualBackgroundEnabled} background={virtualBackgroundStyle} status={segmentation.status} error={segmentation.error} onEnabledChange={setVirtualBackgroundEnabled} onBackgroundChange={setVirtualBackgroundStyle} />
             <GestureControls enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} />
             <section className="prose"><h2>Camera privacy</h2><p>Memisite requests camera access only after you choose Start Camera.</p><p>Camera frames are processed locally by MediaPipe in your browser. They are not uploaded or stored by Memisite.</p></section>
             <section className="prose"><h2>Rendering pipeline</h2><p>Effects read the latest face landmarks from the vision service. Canvas 2D draws overlays independently from camera capture and model inference.</p><p>Tracking is capped at 20 inferences per second. Rendering uses requestAnimationFrame and releases its canvas resources when an effect is reset or the camera stops.</p></section>
