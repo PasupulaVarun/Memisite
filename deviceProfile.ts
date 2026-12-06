@@ -25,3 +25,10 @@ export function getDeviceProfile(hints: DeviceHints = {}): DeviceProfile {
     segmentationFps: veryConstrained ? 4 : constrained ? 6 : 8,
   };
 }
+
+/** Approximate RGBA backing-store memory; excludes browser/GPU implementation overhead. */
+export function estimateCanvasRgbaBytes(width: number, height: number, pixelRatio: number, layers = 1): number {
+  const safeWidth = Math.max(1, Math.ceil(width * pixelRatio));
+  const safeHeight = Math.max(1, Math.ceil(height * pixelRatio));
+  return safeWidth * safeHeight * 4 * Math.max(1, Math.floor(layers));
+}
