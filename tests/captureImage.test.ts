@@ -25,3 +25,26 @@ test('keeps the exported filename descriptive and uses PNG', () => {
   const filename = createCaptureFilename(new Date(2026, 11, 6, 7, 8, 9));
   assert.equal(filename, 'memisite-capture-20261206-070809.png');
 });
+
+for (const layerName of ['sticker', 'caption', 'filter']) {
+  test(`includes the active ${layerName} canvas layer in the exported composition`, () => {
+    const drawn: unknown[] = [];
+    const context = {
+      fillStyle: '',
+      fillRect: () => undefined,
+      save: () => undefined,
+      translate: () => undefined,
+      scale: () => undefined,
+      drawImage: (source: unknown) => drawn.push(source),
+      restore: () => undefined,
+    } as unknown as CanvasRenderingContext2D;
+    const video = { videoWidth: 1280, videoHeight: 720 } as HTMLVideoElement;
+    const activeLayer = { width: 900, height: 600, layerName } as HTMLCanvasElement;
+
+    drawStudioComposition(context, 900, 600, video, activeLayer);
+
+    assert.equal(drawn.length, 2);
+    assert.equal(drawn[0], video);
+    assert.equal(drawn[1], activeLayer);
+  });
+}
