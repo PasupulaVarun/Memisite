@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCaptureFilename, drawStudioComposition } from '../captureImage';
+import { createCaptureFilename, drawStudioComposition, chooseCaptureExportMode } from '../captureImage';
 
 test('composites the mirrored camera frame before the active visual layer', () => {
   const calls: string[] = [];
@@ -48,3 +48,28 @@ for (const layerName of ['sticker', 'caption', 'filter']) {
     assert.equal(drawn[1], activeLayer);
   });
 }
+
+test('uses native file sharing on mobile-capable browsers and download links elsewhere', () => {
+  assert.equal(chooseCaptureExportMode(true), 'share-sheet');
+  assert.equal(chooseCaptureExportMode(false), 'download-link');
+});
+
+test('composites the virtual background before the active effects overlay', () => {
+  const calls: unknown[] = [];
+  const context = {
+    fillStyle: '',
+    fillRect: () => undefined,
+    save: () => undefined,
+    translate: () => undefined,
+    scale: () => undefined,
+    drawImage: (source: unknown) => calls.push(source),
+    restore: () => undefined,
+  } as unknown as CanvasRenderingContext2D;
+  const video = { videoWidth: 1280, videoHeight: 720 } as HTMLVideoElement;
+  const overlay = { width: 640, height: 480 } as HTMLCanvasElement;
+  const background = { width: 640, height: 480 } as HTMLCanvasElement;
+
+  drawStudioComposition(context, 640, 480, video, overlay, background);
+
+  assert.deepEqual(calls, [background, overlay]);
+});
