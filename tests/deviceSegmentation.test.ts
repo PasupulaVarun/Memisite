@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getDeviceProfile } from '../deviceProfile';
+import { getDeviceProfile, estimateCanvasRgbaBytes } from '../deviceProfile';
 import { categoryMaskToAlpha } from '../segmentationMask';
 
 test('uses a conservative inference profile for constrained phones', () => {
@@ -23,4 +23,12 @@ test('uses a balanced profile for larger screens and capable hardware', () => {
 
 test('converts segmentation class 0 to transparent and person class to opaque', () => {
   assert.deepEqual([...categoryMaskToAlpha({ data: new Uint8Array([0, 1, 0, 1]) })], [0, 255, 0, 255]);
+});
+
+test('constrained-device canvas scale keeps RGBA backing memory below high-DPI scale', () => {
+  const phone = getDeviceProfile({ deviceMemory: 3, hardwareConcurrency: 4, width: 390 });
+  const capped = estimateCanvasRgbaBytes(390, 844, phone.canvasPixelRatio, 3);
+  const uncapped = estimateCanvasRgbaBytes(390, 844, 3, 3);
+  assert.ok(capped < uncapped);
+  assert.equal(capped, 390 * 844 * 4 * 3);
 });
