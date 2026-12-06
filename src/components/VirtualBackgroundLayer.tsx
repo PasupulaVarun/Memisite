@@ -1,6 +1,7 @@
 import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react';
 import type { SegmentationMask } from '../../personSegmentation';
 import { containRect } from '../../overlayGeometry';
+import { categoryMaskToAlpha } from '../../segmentationMask';
 
 interface Props {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -53,12 +54,13 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
           maskCanvas.height = mask.height;
         }
         const image = maskCtx.createImageData(mask.width, mask.height);
-        for (let i = 0; i < mask.data.length; i++) {
+        const alpha = categoryMaskToAlpha(mask);
+        for (let i = 0; i < alpha.length; i++) {
           const offset = i * 4;
           image.data[offset] = 255;
           image.data[offset + 1] = 255;
           image.data[offset + 2] = 255;
-          image.data[offset + 3] = mask.data[i] > 0 ? 255 : 0;
+          image.data[offset + 3] = alpha[i];
         }
         maskCtx.putImageData(image, 0, 0);
       }
