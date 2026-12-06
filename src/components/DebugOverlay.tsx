@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject, type MutableRefObject } from 'react'
 import { containRect } from '../../overlayGeometry';
 import { drawTracking } from '../../drawTracking';
 import type { LatestTracking } from '../../useVisionTracking';
+import { getDeviceProfile } from '../../deviceProfile';
 
 interface Props {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -24,7 +25,7 @@ export function DebugOverlay({ videoRef, latest }: Props) {
     let height = 0;
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      const dpr = Math.min(getDeviceProfile().canvasPixelRatio, Math.max(1, window.devicePixelRatio || 1));
       width = rect.width;
       height = rect.height;
       canvas.width = Math.round(width * dpr);
