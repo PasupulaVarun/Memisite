@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "setup:vision": "node scripts/setup-vision-assets.mjs",
     "postinstall": "npm run setup:vision",
-    "test:gesture": "tsx --test tests/gestureEngine.test.ts"
+    "test:gesture": "tsx --test tests/gestureEngine.test.ts",
+    "test:capture": "tsx --test tests/captureImage.test.ts"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.22",
