@@ -1,4 +1,5 @@
 import { containRect } from './overlayGeometry';
+import { getDeviceProfile } from './deviceProfile';
 
 export interface StudioCaptureSource {
   video: HTMLVideoElement;
@@ -44,7 +45,7 @@ export async function createStudioCapture(source: StudioCaptureSource): Promise<
   const bounds = stage.getBoundingClientRect();
   if (!bounds.width || !bounds.height) throw new Error('The studio preview is not visible. Return to the studio and try again.');
 
-  const pixelRatio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+  const pixelRatio = Math.min(getDeviceProfile().canvasPixelRatio, Math.max(1, window.devicePixelRatio || 1));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bounds.width * pixelRatio);
   canvas.height = Math.round(bounds.height * pixelRatio);
