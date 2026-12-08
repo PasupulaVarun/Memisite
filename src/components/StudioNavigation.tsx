@@ -1,4 +1,4 @@
-export type StudioTab = 'studio' | 'memes' | 'effects' | 'backgrounds' | 'captions' | 'gestures' | 'creations';
+export type StudioTab = 'studio' | 'memes' | 'effects' | 'backgrounds' | 'captions' | 'gestures' | 'creations' | 'device-check';
 
 const navigationItems: { id: StudioTab; label: string }[] = [
   { id: 'studio', label: 'Studio' },
@@ -8,6 +8,7 @@ const navigationItems: { id: StudioTab; label: string }[] = [
   { id: 'captions', label: 'Captions' },
   { id: 'gestures', label: 'Gesture Lab' },
   { id: 'creations', label: 'My Creations' },
+  { id: 'device-check', label: 'Device Check' },
 ];
 
 interface StudioNavigationProps {
