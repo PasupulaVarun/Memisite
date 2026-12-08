@@ -99,6 +99,7 @@ export function CanvasEffectsLayer({ videoRef, latest, effectId, captionSettings
             else smoothPoints=face.landmarks.map((p,i)=>{const old=smoothPoints?.[i]??p;return {x:old.x+(p.x-old.x)*alpha,y:old.y+(p.y-old.y)*alpha,z:p.z};});
             if(effectId==='face-sticker') drawSticker(ctx,smooth);
             if(effectId==='comic-glasses') drawGlasses(ctx,smoothPoints,frame);
+            if(effectId==='meme-caption' && (captionSettings.placement === 'above-face' || captionSettings.placement === 'below-face')) drawCaption(ctx,smooth,width,height,captionSettings);
           }
         } else { smooth=null; smoothPoints=null; }
         if (effectId === 'meme-caption' && (captionSettings.placement === 'top' || captionSettings.placement === 'bottom')) {
