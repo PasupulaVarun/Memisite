@@ -1,6 +1,6 @@
 import { VisionError, type TrackingResult, type TrackingStats } from './types';
 import type { VisionService } from './visionService';
-import { getDeviceProfile } from './deviceProfile';
+import { getDeviceProfile, getInferenceBudget } from './deviceProfile';
 
 /**
  * Feeds video frames to the vision service at a capped rate. It never renders
@@ -123,9 +123,8 @@ export class TrackingLoop {
     if (this.isHidden()) return;
     if (this.video.readyState < 2 || this.video.videoWidth === 0) return;
 
-    const deviceProfile = getDeviceProfile();
-    const effectiveMaxFps = Math.min(this.options.maxFps, deviceProfile.maxFps);
-    const minInterval = 1000 / effectiveMaxFps;
+    const inferenceBudget = getInferenceBudget(getDeviceProfile(), this.options.maxFps);
+    const minInterval = 1000 / inferenceBudget.maxFps;
     if (now - this.lastRunAt < minInterval - 4) return; // 4ms slack so a 30fps camera can hit a 30fps cap
 
     if (!this.scheduler.guaranteesNewFrame) {
@@ -135,7 +134,7 @@ export class TrackingLoop {
 
     this.lastRunAt = now;
     try {
-      const scale = Math.min(1, deviceProfile.maxInferenceDimension / Math.max(this.video.videoWidth, this.video.videoHeight));
+      const scale = Math.min(1, inferenceBudget.maxDimension / Math.max(this.video.videoWidth, this.video.videoHeight));
       const width = Math.max(1, Math.round(this.video.videoWidth * scale));
       const height = Math.max(1, Math.round(this.video.videoHeight * scale));
       if (!this.inferenceCanvas) {
