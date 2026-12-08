@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { CaptionSettings, CaptionFont, CaptionPlacement } from '../../captionConfig';
 import { captionColors, captionFonts, captionPlacements } from '../../captionConfig';
 
@@ -39,7 +40,7 @@ export function CaptionEditor({ settings, onChange, onApply, selected }: Props) 
               key={color.value}
               type="button"
               className={settings.color === color.value ? 'caption-editor__swatch is-selected' : 'caption-editor__swatch'}
-              style={{ '--swatch-color': color.value } as React.CSSProperties}
+              style={{ '--swatch-color': color.value } as CSSProperties}
               aria-label={color.label}
               aria-pressed={settings.color === color.value}
               onClick={() => onChange({ color: color.value })}
