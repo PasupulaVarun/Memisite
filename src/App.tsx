@@ -15,7 +15,6 @@ import { usePersonSegmentation } from '../usePersonSegmentation';
 import { VirtualBackgroundLayer } from './components/VirtualBackgroundLayer';
 import { VirtualBackgroundControls } from './components/VirtualBackgroundControls';
 import { StudioNavigation, type StudioTab } from './components/StudioNavigation';
-import { WorkspacePlaceholder } from './components/WorkspacePlaceholder';
 import { MemeLibrary } from './components/MemeLibrary';
 import { CaptionEditor } from './components/CaptionEditor';
 import { GestureLab } from './components/GestureLab';
