@@ -21,7 +21,7 @@ export interface LoopOptions {
 }
 
 export const defaultLoopOptions: LoopOptions = {
-  maxFps: getDeviceProfile().maxFps,
+  maxFps: 30,
   maxConsecutiveErrors: 5,
   statsIntervalMs: 250,
 };
@@ -79,7 +79,6 @@ export class TrackingLoop {
   private latest: TrackingResult | null = null;
   private inferenceCanvas: HTMLCanvasElement | null = null;
   private inferenceContext: CanvasRenderingContext2D | null = null;
-  private readonly inferenceMaxDimension = getDeviceProfile().maxInferenceDimension;
 
   constructor(
     private readonly service: VisionService,
@@ -124,7 +123,9 @@ export class TrackingLoop {
     if (this.isHidden()) return;
     if (this.video.readyState < 2 || this.video.videoWidth === 0) return;
 
-    const minInterval = 1000 / this.options.maxFps;
+    const deviceProfile = getDeviceProfile();
+    const effectiveMaxFps = Math.min(this.options.maxFps, deviceProfile.maxFps);
+    const minInterval = 1000 / effectiveMaxFps;
     if (now - this.lastRunAt < minInterval - 4) return; // 4ms slack so a 30fps camera can hit a 30fps cap
 
     if (!this.scheduler.guaranteesNewFrame) {
@@ -134,7 +135,7 @@ export class TrackingLoop {
 
     this.lastRunAt = now;
     try {
-      const scale = Math.min(1, this.inferenceMaxDimension / Math.max(this.video.videoWidth, this.video.videoHeight));
+      const scale = Math.min(1, deviceProfile.maxInferenceDimension / Math.max(this.video.videoWidth, this.video.videoHeight));
       const width = Math.max(1, Math.round(this.video.videoWidth * scale));
       const height = Math.max(1, Math.round(this.video.videoHeight * scale));
       if (!this.inferenceCanvas) {
