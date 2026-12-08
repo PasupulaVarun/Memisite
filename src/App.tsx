@@ -18,6 +18,9 @@ import { StudioNavigation, type StudioTab } from './components/StudioNavigation'
 import { WorkspacePlaceholder } from './components/WorkspacePlaceholder';
 import { MemeLibrary } from './components/MemeLibrary';
 import { CaptionEditor } from './components/CaptionEditor';
+import { GestureLab } from './components/GestureLab';
+import { defaultGestureConfig, type GestureConfig } from '../gestureEngine';
+import type { GesturePreset } from '../gesturePresets';
 import { defaultCaptionSettings, type CaptionSettings } from '../captionConfig';
 
 const workspaceCopy: Record<StudioTab, { title: string; intro: string }> = {
@@ -26,6 +29,7 @@ const workspaceCopy: Record<StudioTab, { title: string; intro: string }> = {
   effects: { title: 'Effects', intro: 'Choose an effect and see it in the persistent live Studio preview.' },
   backgrounds: { title: 'Backgrounds', intro: 'Control the existing local person-segmentation backgrounds.' },
   captions: { title: 'Captions', intro: 'Write and style a caption, then apply it to your live composition.' },
+  gestures: { title: 'Gesture Lab', intro: 'Map hand gestures to effects, tune detection, and save reusable local presets.' },
   creations: { title: 'My Creations', intro: 'Local project saving will be added in a later milestone.' },
 };
 
@@ -42,6 +46,7 @@ export default function App() {
   const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
   const [captionSettings, setCaptionSettings] = useState<CaptionSettings>(defaultCaptionSettings);
   const [gestureEnabled, setGestureEnabled] = useState(false);
+  const [gestureConfig, setGestureConfig] = useState<GestureConfig>(defaultGestureConfig);
   const [virtualBackgroundEnabled, setVirtualBackgroundEnabled] = useState(false);
   const [virtualBackgroundStyle, setVirtualBackgroundStyle] = useState<'blur' | 'studio'>('blur');
   const [gestureMappings, setGestureMappings] = useState<GestureMapping[]>([
@@ -57,6 +62,7 @@ export default function App() {
   const gestures = useGestureEngine({
     enabled: gestureEnabled && trackingEnabled && vision.status === 'tracking-ready',
     latest: vision.latest,
+    config: gestureConfig,
     onTrigger: (event) => {
       const mapping = gestureMappings.find((item) => item.gesture === event.gesture && item.enabled);
       if (mapping) setSelectedEffectId(mapping.effectId);
@@ -198,6 +204,7 @@ export default function App() {
             {activeTab === 'effects' && <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />}
             {activeTab === 'backgrounds' && <VirtualBackgroundControls enabled={virtualBackgroundEnabled} background={virtualBackgroundStyle} status={segmentation.status} error={segmentation.error} onEnabledChange={setVirtualBackgroundEnabled} onBackgroundChange={setVirtualBackgroundStyle} />}
             {activeTab === 'memes' && <MemeLibrary selectedEffectId={selectedEffectId} onApply={setSelectedEffectId} cameraReady={isReady && previewLive} />}
+            {activeTab === 'gestures' && <GestureLab enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} config={gestureConfig} onConfigChange={(patch) => setGestureConfig((current) => ({ ...current, ...patch }))} onApplyPreset={(preset: GesturePreset) => { setGestureConfig(preset.config); setGestureMappings(preset.mappings); setGestureEnabled(preset.config.enabled); }} />}
             {activeTab === 'captions' && <CaptionEditor settings={captionSettings} onChange={(patch) => setCaptionSettings((current) => ({ ...current, ...patch }))} onApply={() => setSelectedEffectId('meme-caption')} selected={selectedEffectId === 'meme-caption'} />}
             {activeTab === 'creations' && <WorkspacePlaceholder eyebrow="LOCAL PROJECTS" title="Your saved creations will live here" description="Local project saving and reopening are planned for a later milestone. Nothing is being saved automatically in this version." />}
           </aside>
