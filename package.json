@@ -15,10 +15,11 @@
     "test:device": "tsx --test tests/deviceSegmentation.test.ts tests/cameraShutdown.test.ts",
     "test:responsive": "tsx --test tests/responsiveLayout.test.ts",
     "test:studio-nav": "tsx --test tests/studioNavigation.test.ts",
+    "test:meme-library": "tsx --test tests/memeLibrary.test.ts",
     "test:camera": "tsx --test tests/cameraLifecycle.test.ts tests/cameraShutdown.test.ts",
     "test:vision": "tsx --test tests/visionLifecycle.test.ts",
     "test:download": "tsx --test tests/captureDownload.test.ts",
-    "test:all": "npm run typecheck && npm run test:gesture && npm run test:capture && npm run test:device && npm run test:responsive && npm run test:studio-nav && npm run test:camera && npm run test:vision && npm run test:download && npm run test:effects && npm run build",
+    "test:all": "npm run typecheck && npm run test:gesture && npm run test:capture && npm run test:device && npm run test:responsive && npm run test:studio-nav && npm run test:meme-library && npm run test:camera && npm run test:vision && npm run test:download && npm run test:effects && npm run build",
     "test:effects": "tsx --test tests/effectRegistry.test.ts"
   },
   "dependencies": {
