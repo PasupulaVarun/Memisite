@@ -16,6 +16,7 @@ import { VirtualBackgroundLayer } from './components/VirtualBackgroundLayer';
 import { VirtualBackgroundControls } from './components/VirtualBackgroundControls';
 import { StudioNavigation, type StudioTab } from './components/StudioNavigation';
 import { WorkspacePlaceholder } from './components/WorkspacePlaceholder';
+import { MemeLibrary } from './components/MemeLibrary';
 
 const workspaceCopy: Record<StudioTab, { title: string; intro: string }> = {
   studio: { title: 'Your creative studio', intro: 'Your live workspace stays open while you explore tools. Camera and tracking run locally in this browser.' },
@@ -193,7 +194,7 @@ export default function App() {
             </>}
             {activeTab === 'effects' && <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />}
             {activeTab === 'backgrounds' && <VirtualBackgroundControls enabled={virtualBackgroundEnabled} background={virtualBackgroundStyle} status={segmentation.status} error={segmentation.error} onEnabledChange={setVirtualBackgroundEnabled} onBackgroundChange={setVirtualBackgroundStyle} />}
-            {activeTab === 'memes' && <WorkspacePlaceholder eyebrow="MEME LIBRARY" title="Meme templates are coming next" description="Milestone 2 will add searchable, licensed templates, favorites and one-click application to this live Studio." />}
+            {activeTab === 'memes' && <MemeLibrary selectedEffectId={selectedEffectId} onApply={setSelectedEffectId} cameraReady={isReady && previewLive} />}
             {activeTab === 'captions' && <WorkspacePlaceholder eyebrow="CAPTION EDITOR" title="Custom captions are not available yet" description="The caption editor is scheduled for a later milestone. Existing built-in meme effects remain available in Effects." />}
             {activeTab === 'creations' && <WorkspacePlaceholder eyebrow="LOCAL PROJECTS" title="Your saved creations will live here" description="Local project saving and reopening are planned for a later milestone. Nothing is being saved automatically in this version." />}
           </aside>
