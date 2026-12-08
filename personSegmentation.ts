@@ -48,8 +48,12 @@ export async function createPersonSegmenter(): Promise<PersonSegmenter> {
     segment(video, timestampMs) {
       if (closed || video.readyState < 2 || !video.videoWidth) return null;
       const scale = Math.min(1, 256 / Math.max(video.videoWidth, video.videoHeight));
-      input.width = Math.max(1, Math.round(video.videoWidth * scale));
-      input.height = Math.max(1, Math.round(video.videoHeight * scale));
+      const nextWidth = Math.max(1, Math.round(video.videoWidth * scale));
+      const nextHeight = Math.max(1, Math.round(video.videoHeight * scale));
+      if (input.width !== nextWidth || input.height !== nextHeight) {
+        input.width = nextWidth;
+        input.height = nextHeight;
+      }
       inputContext.drawImage(video, 0, 0, input.width, input.height);
       const safeTimestamp = timestampMs > lastTimestamp ? timestampMs : lastTimestamp + 1;
       lastTimestamp = safeTimestamp;
