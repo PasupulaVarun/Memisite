@@ -1,7 +1,6 @@
 import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react';
 import { containRect } from '../../overlayGeometry';
 import type { LatestTracking } from '../../useVisionTracking';
-import { effectRegistry } from '../../effectRegistry';
 import { getDeviceProfile } from '../../deviceProfile';
 import { defaultCaptionSettings, type CaptionSettings } from '../../captionConfig';
 
@@ -51,8 +50,10 @@ function drawCaption(ctx: CanvasRenderingContext2D, target: Target, width: numbe
   if (settings.placement === 'top') y = Math.max(boxHeight / 2 + 10, 44);
   if (settings.placement === 'bottom') y = height - Math.max(boxHeight / 2 + 10, 44);
   y = Math.max(boxHeight / 2 + 8, Math.min(height - boxHeight / 2 - 8, y));
+  const desiredX = settings.placement === 'above-face' || settings.placement === 'below-face' ? target.x : width / 2;
+  const x = Math.max(boxWidth / 2 + 8, Math.min(width - boxWidth / 2 - 8, desiredX));
   ctx.save();
-  ctx.translate(width / 2, y);
+  ctx.translate(x, y);
   if (settings.placement === 'above-face' || settings.placement === 'below-face') ctx.rotate(target.angle * .08);
   ctx.fillStyle = 'rgba(13,11,18,.88)';
   ctx.strokeStyle = 'rgba(255,255,255,.8)';
@@ -98,9 +99,11 @@ export function CanvasEffectsLayer({ videoRef, latest, effectId, captionSettings
             else smoothPoints=face.landmarks.map((p,i)=>{const old=smoothPoints?.[i]??p;return {x:old.x+(p.x-old.x)*alpha,y:old.y+(p.y-old.y)*alpha,z:p.z};});
             if(effectId==='face-sticker') drawSticker(ctx,smooth);
             if(effectId==='comic-glasses') drawGlasses(ctx,smoothPoints,frame);
-            if(effectId==='meme-caption') drawCaption(ctx,smooth,width,height,captionSettings);
           }
         } else { smooth=null; smoothPoints=null; }
+        if (effectId === 'meme-caption' && (captionSettings.placement === 'top' || captionSettings.placement === 'bottom')) {
+          drawCaption(ctx, { x: width / 2, y: height / 2, scale: Math.min(width, height) * .5, angle: 0 }, width, height, captionSettings);
+        }
       } else { smooth=null; smoothPoints=null; }
       raf=requestAnimationFrame(render);
     };
