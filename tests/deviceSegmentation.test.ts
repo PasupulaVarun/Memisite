@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getDeviceProfile, estimateCanvasRgbaBytes } from '../deviceProfile';
 import { categoryMaskToAlpha } from '../segmentationMask';
+import { hasNewVideoFrame, isSegmentationMaskFresh } from '../segmentationRuntime';
 
 test('uses a conservative inference profile for constrained phones', () => {
   assert.deepEqual(getDeviceProfile({ deviceMemory: 2, hardwareConcurrency: 2, width: 390 }), {
@@ -31,4 +32,25 @@ test('constrained-device canvas scale keeps RGBA backing memory below high-DPI s
   const uncapped = estimateCanvasRgbaBytes(390, 844, 3, 3);
   assert.ok(capped < uncapped);
   assert.equal(capped, 390 * 844 * 4 * 3);
+});
+
+test('falls back when a segmentation mask is stale, missing, or from the future', () => {
+  const mask = { timestampMs: 1000 };
+  assert.equal(isSegmentationMaskFresh(mask, 1800), true);
+  assert.equal(isSegmentationMaskFresh(mask, 2500), false);
+  assert.equal(isSegmentationMaskFresh(mask, 900), false);
+  assert.equal(isSegmentationMaskFresh(null, 1100), false);
+});
+
+test('only schedules segmentation for a new decoded camera frame', () => {
+  assert.equal(hasNewVideoFrame(1.04, 1.02), true);
+  assert.equal(hasNewVideoFrame(1.02, 1.02), false);
+  assert.equal(hasNewVideoFrame(Number.NaN, 1.02), false);
+});
+
+test('re-evaluates inference profile after rotating from portrait to landscape', () => {
+  const portrait = getDeviceProfile({ deviceMemory: 8, hardwareConcurrency: 8, width: 390 });
+  const landscape = getDeviceProfile({ deviceMemory: 8, hardwareConcurrency: 8, width: 844 });
+  assert.ok(portrait.maxFps < landscape.maxFps);
+  assert.ok(portrait.maxInferenceDimension < landscape.maxInferenceDimension);
 });
