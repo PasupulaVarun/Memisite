@@ -43,7 +43,7 @@ export function GestureLab(props: Props) {
   const savePreset = () => {
     const next = upsertGesturePreset(presets, {
       name: presetName,
-      config: props.config,
+      config: { ...props.config, enabled: props.enabled },
       mappings: props.mappings,
     });
     const normalizedName = presetName.trim().slice(0, 32);
