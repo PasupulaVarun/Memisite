@@ -26,7 +26,7 @@ function downloadCreation(creation: StudioCreation) {
   anchor.href = url;
   anchor.download = `${creation.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'memisite-creation'}.memisite.json`;
   anchor.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 interface Props {
@@ -129,7 +129,7 @@ export function MyCreations({ snapshot, onLoad }: Props) {
               <div className="my-creation__actions">
                 <button className="btn btn--primary" type="button" onClick={() => { onLoad(creation.snapshot); setSelectedId(creation.id); setName(creation.name); setMessage('Setup opened in the live studio.'); }}>Open</button>
                 <button className="btn btn--secondary" type="button" onClick={() => downloadCreation(creation)}>Export</button>
-                <button className="btn btn--secondary" type="button" onClick={() => { setSelectedId(creation.id); setName(creation.name); setCreations((current) => removeStudioCreation(current, creation.id)); setMessage('Creation deleted from this browser.'); }}>Delete</button>
+                <button className="btn btn--secondary" type="button" onClick={() => { setCreations((current) => removeStudioCreation(current, creation.id)); if (selectedId === creation.id) setSelectedId(''); setMessage('Creation deleted from this browser.'); }}>Delete</button>
               </div>
             </article>
           ))}
