@@ -17,13 +17,15 @@ import { VirtualBackgroundControls } from './components/VirtualBackgroundControl
 import { StudioNavigation, type StudioTab } from './components/StudioNavigation';
 import { WorkspacePlaceholder } from './components/WorkspacePlaceholder';
 import { MemeLibrary } from './components/MemeLibrary';
+import { CaptionEditor } from './components/CaptionEditor';
+import { defaultCaptionSettings, type CaptionSettings } from '../captionConfig';
 
 const workspaceCopy: Record<StudioTab, { title: string; intro: string }> = {
   studio: { title: 'Your creative studio', intro: 'Your live workspace stays open while you explore tools. Camera and tracking run locally in this browser.' },
   memes: { title: 'Meme library', intro: 'Browse and apply meme templates to your Studio composition.' },
   effects: { title: 'Effects', intro: 'Choose an effect and see it in the persistent live Studio preview.' },
   backgrounds: { title: 'Backgrounds', intro: 'Control the existing local person-segmentation backgrounds.' },
-  captions: { title: 'Captions', intro: 'Custom caption editing will be added in a later milestone.' },
+  captions: { title: 'Captions', intro: 'Write and style a caption, then apply it to your live composition.' },
   creations: { title: 'My Creations', intro: 'Local project saving will be added in a later milestone.' },
 };
 
@@ -38,6 +40,7 @@ export default function App() {
   const [isReviewingCapture, setIsReviewingCapture] = useState(false);
   const [debugEnabled, setDebugEnabled] = useState(false);
   const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
+  const [captionSettings, setCaptionSettings] = useState<CaptionSettings>(defaultCaptionSettings);
   const [gestureEnabled, setGestureEnabled] = useState(false);
   const [virtualBackgroundEnabled, setVirtualBackgroundEnabled] = useState(false);
   const [virtualBackgroundStyle, setVirtualBackgroundStyle] = useState<'blur' | 'studio'>('blur');
@@ -133,7 +136,7 @@ export default function App() {
               <video ref={videoRef} className="stage__video" autoPlay muted playsInline onPlaying={onPreviewPlaying} aria-label="Your live camera preview" hidden={!isReady} />
               {segmentation.status === 'ready' && <VirtualBackgroundLayer videoRef={videoRef} latest={segmentation.latest} background={virtualBackgroundStyle} />}
               {trackingEnabled && vision.status === 'tracking-ready' && debugEnabled && <DebugOverlay videoRef={videoRef} latest={vision.latest} />}
-              {trackingEnabled && vision.status === 'tracking-ready' && selectedEffectId && <CanvasEffectsLayer videoRef={videoRef} latest={vision.latest} effectId={selectedEffectId} />}
+              {trackingEnabled && vision.status === 'tracking-ready' && selectedEffectId && <CanvasEffectsLayer videoRef={videoRef} latest={vision.latest} effectId={selectedEffectId} captionSettings={captionSettings} />}
 
               {!isReady && <div className="stage__content" aria-live="polite" aria-atomic="true">
                 {isRequesting ? <><span className="spinner" /><h2 className="stage__title">Waiting for camera access</h2><p className="stage__text">Your browser may ask you to allow camera access. You can cancel at any time.</p></> :
@@ -195,7 +198,7 @@ export default function App() {
             {activeTab === 'effects' && <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />}
             {activeTab === 'backgrounds' && <VirtualBackgroundControls enabled={virtualBackgroundEnabled} background={virtualBackgroundStyle} status={segmentation.status} error={segmentation.error} onEnabledChange={setVirtualBackgroundEnabled} onBackgroundChange={setVirtualBackgroundStyle} />}
             {activeTab === 'memes' && <MemeLibrary selectedEffectId={selectedEffectId} onApply={setSelectedEffectId} cameraReady={isReady && previewLive} />}
-            {activeTab === 'captions' && <WorkspacePlaceholder eyebrow="CAPTION EDITOR" title="Custom captions are not available yet" description="The caption editor is scheduled for a later milestone. Existing built-in meme effects remain available in Effects." />}
+            {activeTab === 'captions' && <CaptionEditor settings={captionSettings} onChange={(patch) => setCaptionSettings((current) => ({ ...current, ...patch }))} onApply={() => setSelectedEffectId('meme-caption')} selected={selectedEffectId === 'meme-caption'} />}
             {activeTab === 'creations' && <WorkspacePlaceholder eyebrow="LOCAL PROJECTS" title="Your saved creations will live here" description="Local project saving and reopening are planned for a later milestone. Nothing is being saved automatically in this version." />}
           </aside>
         </section>}
