@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getDeviceProfile, estimateCanvasRgbaBytes } from '../deviceProfile';
+import { getDeviceProfile, getInferenceBudget, estimateCanvasRgbaBytes } from '../deviceProfile';
 import { categoryMaskToAlpha } from '../segmentationMask';
 import { hasNewVideoFrame, isSegmentationMaskFresh } from '../segmentationRuntime';
 
@@ -53,4 +53,11 @@ test('re-evaluates inference profile after rotating from portrait to landscape',
   const landscape = getDeviceProfile({ deviceMemory: 8, hardwareConcurrency: 8, width: 844 });
   assert.ok(portrait.maxFps < landscape.maxFps);
   assert.ok(portrait.maxInferenceDimension < landscape.maxInferenceDimension);
+});
+
+test('caps inference rate and frame dimensions to the current device budget', () => {
+  const constrained = getInferenceBudget(getDeviceProfile({ deviceMemory: 2, hardwareConcurrency: 2, width: 390 }));
+  const capable = getInferenceBudget(getDeviceProfile({ deviceMemory: 8, hardwareConcurrency: 8, width: 1440 }));
+  assert.deepEqual(constrained, { maxFps: 8, maxDimension: 384 });
+  assert.deepEqual(capable, { maxFps: 18, maxDimension: 720 });
 });
