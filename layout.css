@@ -108,7 +108,7 @@
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
-@media (min-width: 760px) {
+@media (min-width: 900px) {
   .topnav__toggle {
     display: none;
   }
@@ -169,7 +169,7 @@
 .workspace-nav__link.is-active { color: var(--text); background: var(--accent-soft); border-color: rgba(124, 58, 237, 0.38); }
 .workspace-nav__link:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
-@media (max-width: 759px) {
+@media (max-width: 899px) {
   .topnav__inner { flex-wrap: wrap; gap: 0 10px; padding-top: 4px; }
   .workspace-nav {
     order: 3; flex: 0 0 calc(100% + 2 * var(--gutter)); width: calc(100% + 2 * var(--gutter));
