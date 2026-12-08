@@ -25,6 +25,11 @@ export function useCamera() {
   }, []);
 
   const releaseStream = useCallback(() => {
+    const video = videoRef.current;
+    if (video) {
+      video.pause();
+      video.srcObject = null;
+    }
     const stream = streamRef.current;
     streamRef.current = null;
     if (stream) stopStream(stream);
@@ -85,7 +90,12 @@ export function useCamera() {
 
   // Release everything on unmount and when the page goes away.
   useEffect(() => {
-    const onPageHide = () => releaseStream();
+    const onPageHide = () => {
+      attemptRef.current++;
+      releaseStream();
+      setPreviewLive(false);
+      transition({ status: 'idle' });
+    };
     window.addEventListener('pagehide', onPageHide);
     return () => {
       window.removeEventListener('pagehide', onPageHide);
@@ -94,7 +104,9 @@ export function useCamera() {
     };
   }, [releaseStream]);
 
-  const onPreviewPlaying = useCallback(() => setPreviewLive(true), []);
+  const onPreviewPlaying = useCallback(() => {
+    if (phaseRef.current === 'camera-ready' && streamRef.current?.active) setPreviewLive(true);
+  }, []);
 
   return { state, previewLive, videoRef, start, stop, onPreviewPlaying };
 }
