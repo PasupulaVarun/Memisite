@@ -1,4 +1,4 @@
-export type StudioTab = 'studio' | 'memes' | 'effects' | 'backgrounds' | 'captions' | 'creations';
+export type StudioTab = 'studio' | 'memes' | 'effects' | 'backgrounds' | 'captions' | 'gestures' | 'creations';
 
 const navigationItems: { id: StudioTab; label: string }[] = [
   { id: 'studio', label: 'Studio' },
@@ -6,6 +6,7 @@ const navigationItems: { id: StudioTab; label: string }[] = [
   { id: 'effects', label: 'Effects' },
   { id: 'backgrounds', label: 'Backgrounds' },
   { id: 'captions', label: 'Captions' },
+  { id: 'gestures', label: 'Gesture Lab' },
   { id: 'creations', label: 'My Creations' },
 ];
 
