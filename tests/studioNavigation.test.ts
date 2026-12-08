@@ -6,8 +6,8 @@ const navigation = readFileSync(new URL('../src/components/StudioNavigation.tsx'
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const layout = readFileSync(new URL('../layout.css', import.meta.url), 'utf8');
 
-test('navigation exposes all six requested workspace tabs', () => {
-  for (const label of ['Studio', 'Memes', 'Effects', 'Backgrounds', 'Captions', 'Gesture Lab', 'My Creations']) {
+test('navigation exposes all workspace tabs', () => {
+  for (const label of ['Studio', 'Memes', 'Effects', 'Backgrounds', 'Captions', 'Gesture Lab', 'My Creations', 'Device Check']) {
     assert.ok(navigation.includes("label: '" + label + "'"), 'Missing navigation item: ' + label);
   }
   assert.match(navigation, /aria-current=\{activeTab === item\.id \? 'page' : undefined\}/);
@@ -48,4 +48,11 @@ test('My Creations saves and restores the complete local studio configuration', 
   assert.match(app, /setCaptionSettings\(snapshot\.captionSettings\)/);
   assert.match(app, /setGestureMappings\(snapshot\.gestureMappings\)/);
   assert.match(app, /setVirtualBackgroundEnabled\(snapshot\.virtualBackgroundEnabled\)/);
+});
+
+
+test('Device Check exposes browser diagnostics and manual QA tracking', () => {
+  assert.match(app, /activeTab === 'device-check' && <DeviceCheck \/>/);
+  assert.match(navigation, /label: 'Device Check'/);
+  assert.match(app, /<StudioNavigation activeTab=\{activeTab\} onChange=\{setActiveTab\} \/>/);
 });
