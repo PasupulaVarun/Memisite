@@ -22,6 +22,8 @@ import { GestureLab } from './components/GestureLab';
 import { defaultGestureConfig, type GestureConfig } from '../gestureEngine';
 import type { GesturePreset } from '../gesturePresets';
 import { defaultCaptionSettings, type CaptionSettings } from '../captionConfig';
+import { MyCreations } from './components/MyCreations';
+import type { StudioCreationSnapshot } from '../studioCreations';
 
 const workspaceCopy: Record<StudioTab, { title: string; intro: string }> = {
   studio: { title: 'Your creative studio', intro: 'Your live workspace stays open while you explore tools. Camera and tracking run locally in this browser.' },
@@ -30,7 +32,7 @@ const workspaceCopy: Record<StudioTab, { title: string; intro: string }> = {
   backgrounds: { title: 'Backgrounds', intro: 'Control the existing local person-segmentation backgrounds.' },
   captions: { title: 'Captions', intro: 'Write and style a caption, then apply it to your live composition.' },
   gestures: { title: 'Gesture Lab', intro: 'Map hand gestures to effects, tune detection, and save reusable local presets.' },
-  creations: { title: 'My Creations', intro: 'Local project saving will be added in a later milestone.' },
+  creations: { title: 'My Creations', intro: 'Save, reopen and manage your studio setups on this device.' },
 };
 
 export default function App() {
@@ -206,7 +208,7 @@ export default function App() {
             {activeTab === 'memes' && <MemeLibrary selectedEffectId={selectedEffectId} onApply={setSelectedEffectId} cameraReady={isReady && previewLive} />}
             {activeTab === 'gestures' && <GestureLab enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} config={gestureConfig} onConfigChange={(patch) => setGestureConfig((current) => ({ ...current, ...patch }))} onApplyPreset={(preset: GesturePreset) => { setGestureConfig(preset.config); setGestureMappings(preset.mappings); setGestureEnabled(preset.config.enabled); }} />}
             {activeTab === 'captions' && <CaptionEditor settings={captionSettings} onChange={(patch) => setCaptionSettings((current) => ({ ...current, ...patch }))} onApply={() => setSelectedEffectId('meme-caption')} selected={selectedEffectId === 'meme-caption'} />}
-            {activeTab === 'creations' && <WorkspacePlaceholder eyebrow="LOCAL PROJECTS" title="Your saved creations will live here" description="Local project saving and reopening are planned for a later milestone. Nothing is being saved automatically in this version." />}
+            {activeTab === 'creations' && <MyCreations snapshot={{ selectedEffectId, captionSettings, gestureEnabled, gestureConfig, gestureMappings, virtualBackgroundEnabled, virtualBackgroundStyle }} onLoad={(snapshot: StudioCreationSnapshot) => { setSelectedEffectId(snapshot.selectedEffectId); setCaptionSettings(snapshot.captionSettings); setGestureEnabled(snapshot.gestureEnabled); setGestureConfig(snapshot.gestureConfig); setGestureMappings(snapshot.gestureMappings); setVirtualBackgroundEnabled(snapshot.virtualBackgroundEnabled); setVirtualBackgroundStyle(snapshot.virtualBackgroundStyle); setActiveTab('studio'); }} />}
           </aside>
         </section>}
       </main>
