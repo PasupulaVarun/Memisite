@@ -39,3 +39,13 @@ test('Gesture Lab is connected to the live tracking engine and exposes local pre
   assert.match(app, /onApplyPreset=/);
   assert.match(app, /<GestureControls/);
 });
+
+
+test('My Creations saves and restores the complete local studio configuration', () => {
+  assert.match(app, /activeTab === 'creations' && <MyCreations/);
+  assert.match(app, /selectedEffectId, captionSettings, gestureEnabled, gestureConfig, gestureMappings, virtualBackgroundEnabled, virtualBackgroundStyle/);
+  assert.match(app, /setSelectedEffectId\(snapshot\.selectedEffectId\)/);
+  assert.match(app, /setCaptionSettings\(snapshot\.captionSettings\)/);
+  assert.match(app, /setGestureMappings\(snapshot\.gestureMappings\)/);
+  assert.match(app, /setVirtualBackgroundEnabled\(snapshot\.virtualBackgroundEnabled\)/);
+});
