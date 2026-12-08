@@ -358,3 +358,20 @@
 @media (min-width:560px) { .meme-library__grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (min-width:900px) { .meme-library__grid { grid-template-columns:1fr; } }
 @media (max-width:420px) { .meme-library { padding:14px; } .meme-library__categories { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; } .meme-library__categories .chip { flex:none; } .meme-card__footer { align-items:flex-end; } }
+
+
+/* Custom caption editor */
+.caption-editor { display:flex; flex-direction:column; gap:16px; padding:18px; border:1px solid var(--line); border-radius:var(--radius-panel); background:var(--surface); }
+.caption-editor__heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.caption-editor__heading h2 { font-size:1.2rem; }
+.caption-editor__heading p,.caption-editor__note { color:var(--muted); font-size:.86rem; line-height:1.5; }
+.caption-editor__counter { flex:none; color:var(--muted); font-size:.78rem; }
+.caption-editor__textarea { min-height:88px; padding:11px 13px; resize:vertical; color:var(--text); line-height:1.45; }
+.caption-editor__colors { display:flex; flex-wrap:wrap; gap:10px; }
+.caption-editor__swatch { width:38px; height:38px; border:3px solid var(--surface); border-radius:50%; background:var(--swatch-color); box-shadow:0 0 0 1px var(--line); cursor:pointer; }
+.caption-editor__swatch.is-selected { box-shadow:0 0 0 2px var(--accent); }
+.caption-editor__sample { display:grid; place-items:center; min-height:100px; padding:18px; overflow:hidden; border:1px solid var(--line); border-radius:var(--radius-control); background:linear-gradient(135deg,var(--surface-2),var(--surface)); text-align:center; }
+.caption-editor__sample span { max-width:100%; overflow-wrap:anywhere; font-size:clamp(1.1rem,4vw,1.6rem); font-weight:900; line-height:1.2; text-shadow:2px 2px 0 #17131f,-1px -1px 0 #17131f; }
+.caption-editor__apply { width:100%; min-height:46px; }
+.caption-editor__note { margin:0; }
+@media (max-width:480px) { .caption-editor { padding:14px; } .caption-editor__colors { gap:12px; } .caption-editor__swatch { width:42px; height:42px; } }
