@@ -395,3 +395,27 @@
   .gesture-lab__settings,.gesture-lab__presets { padding:14px; }
   .gesture-lab__preset-actions .btn { min-width:0; }
 }
+
+
+/* My Creations local project gallery */
+.my-creations { display:flex; flex-direction:column; gap:16px; padding:18px; border:1px solid var(--line); border-radius:var(--radius-panel); background:var(--surface); }
+.my-creations__heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.my-creations__heading h2 { font-size:1.2rem; }
+.my-creations__heading p,.my-creations__privacy { margin-top:5px; color:var(--muted); font-size:.84rem; line-height:1.5; }
+.my-creations__count { flex:none; padding:5px 9px; border:1px solid var(--line); border-radius:var(--radius-pill); color:var(--muted); font-size:.78rem; }
+.my-creations__save { display:flex; flex-direction:column; gap:12px; padding:15px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--surface-2); }
+.my-creations__actions,.my-creation__actions,.my-creations__import { display:flex; flex-wrap:wrap; gap:8px; }
+.my-creations__empty { padding:20px; border:1px dashed var(--line); border-radius:var(--radius-control); }
+.my-creations__empty p { margin-top:5px; color:var(--muted); font-size:.85rem; }
+.my-creations__list { display:flex; flex-direction:column; gap:10px; }
+.my-creation { display:flex; flex-direction:column; gap:12px; padding:13px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--surface-2); }
+.my-creation.is-selected { border-color:var(--accent); }
+.my-creation__select { display:flex; align-items:center; gap:12px; width:100%; padding:0; border:0; background:transparent; color:var(--text); text-align:left; cursor:pointer; }
+.my-creation__select > span:last-child { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.my-creation__select small { color:var(--muted); overflow-wrap:anywhere; }
+.my-creation__icon { display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:12px; background:var(--accent-soft); }
+.my-creation__actions .btn { flex:1; min-height:40px; padding:0 12px; }
+.my-creations__message { color:var(--accent-text); font-size:.84rem; }
+.my-creations__privacy { margin:0; }
+@media (min-width:560px) { .my-creation { flex-direction:row; align-items:center; justify-content:space-between; } .my-creation__select { flex:1; } .my-creation__actions { flex:none; } }
+@media (max-width:480px) { .my-creations { padding:14px; } .my-creations__actions .btn { flex:1 1 100%; } .my-creation__actions .btn { min-width:0; } }
