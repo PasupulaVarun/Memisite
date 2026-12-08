@@ -375,3 +375,23 @@
 .caption-editor__apply { width:100%; min-height:46px; }
 .caption-editor__note { margin:0; }
 @media (max-width:480px) { .caption-editor { padding:14px; } .caption-editor__colors { gap:12px; } .caption-editor__swatch { width:42px; height:42px; } }
+
+
+/* Gesture Lab */
+.gesture-lab { display:flex; flex-direction:column; gap:14px; }
+.gesture-lab__settings,.gesture-lab__presets { display:flex; flex-direction:column; gap:14px; padding:18px; border:1px solid var(--line); border-radius:var(--radius-panel); background:var(--surface); }
+.gesture-lab__settings h2,.gesture-lab__presets h2 { font-size:1.15rem; }
+.gesture-lab__settings > div > p,.gesture-lab__presets > div > p { margin-top:5px; color:var(--muted); font-size:.84rem; line-height:1.5; }
+.gesture-lab__range { display:flex; flex-direction:column; gap:8px; }
+.gesture-lab__range > span { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:.88rem; }
+.gesture-lab__range output { color:var(--accent-text); font-variant-numeric:tabular-nums; font-weight:700; }
+.gesture-lab__range input { width:100%; min-height:28px; accent-color:var(--accent); cursor:pointer; }
+.gesture-lab__range small,.gesture-lab__empty,.gesture-lab__privacy { color:var(--muted); font-size:.78rem; line-height:1.5; }
+.gesture-lab__preset-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.gesture-lab__preset-actions .btn { flex:1; }
+.gesture-lab__empty { padding:10px 12px; border:1px dashed var(--line); border-radius:var(--radius-control); }
+.gesture-lab__privacy { margin:0 3px; }
+@media (max-width:480px) {
+  .gesture-lab__settings,.gesture-lab__presets { padding:14px; }
+  .gesture-lab__preset-actions .btn { min-width:0; }
+}
