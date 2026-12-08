@@ -115,7 +115,7 @@ export default function App() {
           <CaptureReview src={captureUrl} filename={captureFilename} error={captureError} onDownload={handleDownload} onRetake={handleRetake} onReturn={() => setIsReviewingCapture(false)} />
         ) : <section className="studio" aria-label="Camera studio">
           <div className="studio__main">
-            <div ref={stageRef} className={`stage ${segmentation.status === "ready" ? "stage--virtual-background" : ""}`} data-state={state.status} aria-label="Live camera preview">
+            <div ref={stageRef} className={`stage ${segmentation.status === "ready" ? "stage--virtual-background" : ""}`} data-state={state.status} role="region" aria-label="Live camera preview">
               <video ref={videoRef} className="stage__video" autoPlay muted playsInline onPlaying={onPreviewPlaying} aria-label="Your live camera preview" hidden={!isReady} />
               {segmentation.status === 'ready' && <VirtualBackgroundLayer videoRef={videoRef} latest={segmentation.latest} background={virtualBackgroundStyle} />}
               {trackingEnabled && vision.status === 'tracking-ready' && debugEnabled && <DebugOverlay videoRef={videoRef} latest={vision.latest} />}
@@ -142,7 +142,7 @@ export default function App() {
                 isRequesting ? <button className="btn btn--secondary" onClick={stop}>Cancel Request</button> :
                   <button className="btn btn--secondary" onClick={start}>{hasError ? 'Try Again' : 'Start Camera'}</button>}
               {captureBlob && <button className="btn btn--secondary" onClick={() => setIsReviewingCapture(true)}>Review last capture</button>}
-              <p className="capture-bar__hint">{isReady ? 'Capture includes the mirrored camera frame and active visual effects.' : 'Start the camera to take a photo. Images stay on this device.'}</p>
+              <p className="capture-bar__hint">{isReady ? 'Capture includes the mirrored camera frame, active virtual background and visual effects.' : 'Start the camera to take a photo. Images stay on this device.'}</p>
               {captureError && <p className="capture-review__error" role="alert">{captureError}</p>}
             </div>
 
@@ -155,7 +155,7 @@ export default function App() {
                   vision.status === 'loading-model' ? <div className="debug-panel__message debug-panel__loading"><span className="spinner spinner--small" />Loading face and hand models…</div> :
                     visionFailed ? <div className="debug-panel__message debug-panel__error" role="alert"><strong>{visionError.title}</strong><p>{visionError.body}</p><div className="stage__actions"><button className="btn btn--primary" onClick={vision.retry}>Retry tracking</button><button className="btn btn--secondary" onClick={() => setDebugEnabled(false)}>Continue without tracking</button></div></div> :
                       <>
-                        <ul className="debug-metrics" aria-live="polite">
+                        <ul className="debug-metrics">
                           <li><strong>{vision.stats.fps.toFixed(1)}</strong><span>inferences / sec</span></li>
                           <li><strong>{vision.stats.inferenceMs.toFixed(1)} ms</strong><span>inference time</span></li>
                           <li><strong>{vision.stats.faces}</strong><span>faces detected</span></li>
@@ -174,7 +174,7 @@ export default function App() {
             <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />
             <VirtualBackgroundControls enabled={virtualBackgroundEnabled} background={virtualBackgroundStyle} status={segmentation.status} error={segmentation.error} onEnabledChange={setVirtualBackgroundEnabled} onBackgroundChange={setVirtualBackgroundStyle} />
             <GestureControls enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} />
-            <section className="prose"><h2>Camera privacy</h2><p>Memisite requests camera access only after you choose Start Camera.</p><p>Camera frames are processed locally by MediaPipe in your browser. They are not uploaded or stored by Memisite.</p></section>
+            <section className="prose" aria-labelledby="privacy-notice-title"><h2 id="privacy-notice-title">Privacy notice</h2><p>Camera access starts only when you press Start Camera. Memisite uses video only — it does not request microphone access.</p><p>Face, hand and person-segmentation processing runs in this browser. Camera frames and captured photos are not uploaded to a Memisite server. Photos stay in this browser session unless you choose to save or share them.</p><p>Stop Camera ends the stream. Leaving the Studio or closing the page also releases camera tracks.</p></section>
             <section className="prose"><h2>Rendering pipeline</h2><p>Effects read the latest face landmarks from the vision service. Canvas 2D draws overlays independently from camera capture and model inference.</p><p>Tracking is capped at 20 inferences per second. Rendering uses requestAnimationFrame and releases its canvas resources when an effect is reset or the camera stops.</p></section>
           </aside>
         </section>}
