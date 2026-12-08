@@ -23,6 +23,7 @@ import type { GesturePreset } from '../gesturePresets';
 import { defaultCaptionSettings, type CaptionSettings } from '../captionConfig';
 import { MyCreations } from './components/MyCreations';
 import type { StudioCreationSnapshot } from '../studioCreations';
+import { DeviceCheck } from './components/DeviceCheck';
 
 const workspaceCopy: Record<StudioTab, { title: string; intro: string }> = {
   studio: { title: 'Your creative studio', intro: 'Your live workspace stays open while you explore tools. Camera and tracking run locally in this browser.' },
@@ -32,6 +33,7 @@ const workspaceCopy: Record<StudioTab, { title: string; intro: string }> = {
   captions: { title: 'Captions', intro: 'Write and style a caption, then apply it to your live composition.' },
   gestures: { title: 'Gesture Lab', intro: 'Map hand gestures to effects, tune detection, and save reusable local presets.' },
   creations: { title: 'My Creations', intro: 'Save, reopen and manage your studio setups on this device.' },
+  'device-check': { title: 'Device Check', intro: 'Check browser support and record real-device QA results before release.' },
 };
 
 export default function App() {
@@ -207,6 +209,7 @@ export default function App() {
             {activeTab === 'memes' && <MemeLibrary selectedEffectId={selectedEffectId} onApply={setSelectedEffectId} cameraReady={isReady && previewLive} />}
             {activeTab === 'gestures' && <GestureLab enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} config={gestureConfig} onConfigChange={(patch) => setGestureConfig((current) => ({ ...current, ...patch }))} onApplyPreset={(preset: GesturePreset) => { setGestureConfig(preset.config); setGestureMappings(preset.mappings); setGestureEnabled(preset.config.enabled); }} />}
             {activeTab === 'captions' && <CaptionEditor settings={captionSettings} onChange={(patch) => setCaptionSettings((current) => ({ ...current, ...patch }))} onApply={() => setSelectedEffectId('meme-caption')} selected={selectedEffectId === 'meme-caption'} />}
+            {activeTab === 'device-check' && <DeviceCheck />}
             {activeTab === 'creations' && <MyCreations snapshot={{ selectedEffectId, captionSettings, gestureEnabled, gestureConfig, gestureMappings, virtualBackgroundEnabled, virtualBackgroundStyle }} onLoad={(snapshot: StudioCreationSnapshot) => { setSelectedEffectId(snapshot.selectedEffectId); setCaptionSettings(snapshot.captionSettings); setGestureEnabled(snapshot.gestureEnabled); setGestureConfig(snapshot.gestureConfig); setGestureMappings(snapshot.gestureMappings); setVirtualBackgroundEnabled(snapshot.virtualBackgroundEnabled); setVirtualBackgroundStyle(snapshot.virtualBackgroundStyle); setActiveTab('studio'); }} />}
           </aside>
         </section>}
