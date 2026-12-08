@@ -3,6 +3,7 @@ import type { SegmentationMask } from '../../personSegmentation';
 import { containRect } from '../../overlayGeometry';
 import { categoryMaskToAlpha } from '../../segmentationMask';
 import { getDeviceProfile } from '../../deviceProfile';
+import { isSegmentationMaskFresh } from '../../segmentationRuntime';
 
 interface Props {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -46,8 +47,9 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
     resize();
 
     const render = () => {
+      const now = performance.now();
       const mask = latest.current;
-      if (mask && mask.timestampMs !== maskTimestamp) {
+      if (mask && isSegmentationMaskFresh(mask, now) && mask.timestampMs !== maskTimestamp) {
         lastMask = mask;
         maskTimestamp = mask.timestampMs;
         if (maskCanvas.width !== mask.width || maskCanvas.height !== mask.height) {
@@ -66,8 +68,23 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
         maskCtx.putImageData(image, 0, 0);
       }
       ctx.clearRect(0, 0, width, height);
-      if (video.readyState >= 2 && video.videoWidth && lastMask) {
+      if (lastMask && !isSegmentationMaskFresh(lastMask, now)) {
+        lastMask = null;
+        maskTimestamp = -1;
+      }
+      if (video.readyState >= 2 && video.videoWidth) {
         const frame = containRect(width, height, video.videoWidth, video.videoHeight);
+        if (!lastMask) {
+          // Never leave a stale cut-out on screen: immediately restore the live
+          // mirrored camera frame until a fresh segmentation mask is available.
+          ctx.save();
+          ctx.translate(width, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(video, frame.x, frame.y, frame.width, frame.height);
+          ctx.restore();
+          raf = requestAnimationFrame(render);
+          return;
+        }
         if (background === 'studio') {
           const gradient = ctx.createLinearGradient(0, 0, width, height);
           gradient.addColorStop(0, '#21143e');
