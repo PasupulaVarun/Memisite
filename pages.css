@@ -793,3 +793,18 @@
   .capture-bar .btn { min-height: 48px; }
   .debug-metrics li { min-width: 0; }
 }
+
+
+/* Honest empty states for workspace sections delivered in later milestones */
+.workspace-placeholder {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-height: 220px;
+  padding: clamp(20px, 4vw, 28px); border: 1px dashed var(--line); border-radius: var(--radius-panel);
+  background: radial-gradient(300px 180px at 100% 0%, var(--accent-soft), transparent 72%), var(--surface);
+}
+.workspace-placeholder__eyebrow { color: var(--accent-text); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; }
+.workspace-placeholder h2 { max-width: 22ch; font-size: clamp(1.2rem, 3vw, 1.55rem); }
+.workspace-placeholder p { max-width: 48ch; color: var(--muted); line-height: 1.6; }
+.workspace-placeholder__status {
+  display: inline-flex; align-items: center; min-height: 32px; margin-top: 4px; padding: 0 11px;
+  border: 1px solid var(--line); border-radius: var(--radius-pill); color: var(--muted); font-size: 0.78rem;
+}

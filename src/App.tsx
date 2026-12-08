@@ -14,6 +14,27 @@ import { CaptureReview } from './components/CaptureReview';
 import { usePersonSegmentation } from '../usePersonSegmentation';
 import { VirtualBackgroundLayer } from './components/VirtualBackgroundLayer';
 import { VirtualBackgroundControls } from './components/VirtualBackgroundControls';
+import { StudioNavigation, type StudioTab } from './components/StudioNavigation';
+import { MemeLibrary } from './components/MemeLibrary';
+import { CaptionEditor } from './components/CaptionEditor';
+import { GestureLab } from './components/GestureLab';
+import { defaultGestureConfig, type GestureConfig } from '../gestureEngine';
+import type { GesturePreset } from '../gesturePresets';
+import { defaultCaptionSettings, type CaptionSettings } from '../captionConfig';
+import { MyCreations } from './components/MyCreations';
+import type { StudioCreationSnapshot } from '../studioCreations';
+import { DeviceCheck } from './components/DeviceCheck';
+
+const workspaceCopy: Record<StudioTab, { title: string; intro: string }> = {
+  studio: { title: 'Your creative studio', intro: 'Your live workspace stays open while you explore tools. Camera and tracking run locally in this browser.' },
+  memes: { title: 'Meme library', intro: 'Browse and apply meme templates to your Studio composition.' },
+  effects: { title: 'Effects', intro: 'Choose an effect and see it in the persistent live Studio preview.' },
+  backgrounds: { title: 'Backgrounds', intro: 'Control the existing local person-segmentation backgrounds.' },
+  captions: { title: 'Captions', intro: 'Write and style a caption, then apply it to your live composition.' },
+  gestures: { title: 'Gesture Lab', intro: 'Map hand gestures to effects, tune detection, and save reusable local presets.' },
+  creations: { title: 'My Creations', intro: 'Save, reopen and manage your studio setups on this device.' },
+  'device-check': { title: 'Device Check', intro: 'Check browser support and record real-device QA results before release.' },
+};
 
 export default function App() {
   const { state, previewLive, videoRef, start, stop, onPreviewPlaying } = useCamera();
@@ -22,10 +43,13 @@ export default function App() {
   const [captureUrl, setCaptureUrl] = useState<string | null>(null);
   const [captureFilename, setCaptureFilename] = useState('');
   const [captureError, setCaptureError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<StudioTab>('studio');
   const [isReviewingCapture, setIsReviewingCapture] = useState(false);
   const [debugEnabled, setDebugEnabled] = useState(false);
   const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
+  const [captionSettings, setCaptionSettings] = useState<CaptionSettings>(defaultCaptionSettings);
   const [gestureEnabled, setGestureEnabled] = useState(false);
+  const [gestureConfig, setGestureConfig] = useState<GestureConfig>(defaultGestureConfig);
   const [virtualBackgroundEnabled, setVirtualBackgroundEnabled] = useState(false);
   const [virtualBackgroundStyle, setVirtualBackgroundStyle] = useState<'blur' | 'studio'>('blur');
   const [gestureMappings, setGestureMappings] = useState<GestureMapping[]>([
@@ -41,6 +65,7 @@ export default function App() {
   const gestures = useGestureEngine({
     enabled: gestureEnabled && trackingEnabled && vision.status === 'tracking-ready',
     latest: vision.latest,
+    config: gestureConfig,
     onTrigger: (event) => {
       const mapping = gestureMappings.find((item) => item.gesture === event.gesture && item.enabled);
       if (mapping) setSelectedEffectId(mapping.effectId);
@@ -100,6 +125,7 @@ export default function App() {
     <div className="shell">
       <header className="topnav"><div className="topnav__inner">
         <a className="brand" href="/" aria-label="Memisite home"><span className="brand__mark">M</span><span className="brand__name">Memisite</span></a>
+        <StudioNavigation activeTab={activeTab} onChange={setActiveTab} />
         <span className={`badge ${isReady ? 'badge--live' : 'badge--accent'}`} role="status">
           {isReady ? 'Camera active' : isRequesting ? 'Connecting camera' : hasError ? 'Camera error' : 'Camera off'}
         </span>
@@ -107,8 +133,8 @@ export default function App() {
 
       <main className="shell__main page">
         <div className="page-header"><div>
-          <h1 className="page-header__title">{isReviewingCapture ? 'Your photo' : 'Your creative studio'}</h1>
-          <p className="page-header__intro">{isReviewingCapture ? 'Review the finished image before downloading it.' : 'Start your camera when you are ready. Face and hand tracking runs locally in this browser; video frames are never uploaded.'}</p>
+          <h1 className="page-header__title">{isReviewingCapture ? 'Your photo' : workspaceCopy[activeTab].title}</h1>
+          <p className="page-header__intro">{isReviewingCapture ? 'Review the finished image before downloading it.' : workspaceCopy[activeTab].intro}</p>
         </div></div>
 
         {isReviewingCapture && captureUrl && captureFilename ? (
@@ -119,7 +145,7 @@ export default function App() {
               <video ref={videoRef} className="stage__video" autoPlay muted playsInline onPlaying={onPreviewPlaying} aria-label="Your live camera preview" hidden={!isReady} />
               {segmentation.status === 'ready' && <VirtualBackgroundLayer videoRef={videoRef} latest={segmentation.latest} background={virtualBackgroundStyle} />}
               {trackingEnabled && vision.status === 'tracking-ready' && debugEnabled && <DebugOverlay videoRef={videoRef} latest={vision.latest} />}
-              {trackingEnabled && vision.status === 'tracking-ready' && selectedEffectId && <CanvasEffectsLayer videoRef={videoRef} latest={vision.latest} effectId={selectedEffectId} />}
+              {trackingEnabled && vision.status === 'tracking-ready' && selectedEffectId && <CanvasEffectsLayer videoRef={videoRef} latest={vision.latest} effectId={selectedEffectId} captionSettings={captionSettings} />}
 
               {!isReady && <div className="stage__content" aria-live="polite" aria-atomic="true">
                 {isRequesting ? <><span className="spinner" /><h2 className="stage__title">Waiting for camera access</h2><p className="stage__text">Your browser may ask you to allow camera access. You can cancel at any time.</p></> :
@@ -170,12 +196,21 @@ export default function App() {
             </section>
           </div>
 
-          <aside className="studio__panel">
-            <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />
-            <VirtualBackgroundControls enabled={virtualBackgroundEnabled} background={virtualBackgroundStyle} status={segmentation.status} error={segmentation.error} onEnabledChange={setVirtualBackgroundEnabled} onBackgroundChange={setVirtualBackgroundStyle} />
-            <GestureControls enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} />
-            <section className="prose" aria-labelledby="privacy-notice-title"><h2 id="privacy-notice-title">Privacy notice</h2><p>Camera access starts only when you press Start Camera. Memisite uses video only — it does not request microphone access.</p><p>Face, hand and person-segmentation processing runs in this browser. Camera frames and captured photos are not uploaded to a Memisite server. Photos stay in this browser session unless you choose to save or share them.</p><p>Stop Camera ends the stream. Leaving the Studio or closing the page also releases camera tracks.</p></section>
-            <section className="prose"><h2>Rendering pipeline</h2><p>Effects read the latest face landmarks from the vision service. Canvas 2D draws overlays independently from camera capture and model inference.</p><p>Tracking is capped at 20 inferences per second. Rendering uses requestAnimationFrame and releases its canvas resources when an effect is reset or the camera stops.</p></section>
+          <aside className="studio__panel" aria-label={`${workspaceCopy[activeTab].title} tools`}>
+            {activeTab === 'studio' && <>
+              <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />
+              <VirtualBackgroundControls enabled={virtualBackgroundEnabled} background={virtualBackgroundStyle} status={segmentation.status} error={segmentation.error} onEnabledChange={setVirtualBackgroundEnabled} onBackgroundChange={setVirtualBackgroundStyle} />
+              <GestureControls enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} />
+              <section className="prose" aria-labelledby="privacy-notice-title"><h2 id="privacy-notice-title">Privacy notice</h2><p>Camera access starts only when you press Start Camera. Memisite uses video only — it does not request microphone access.</p><p>Face, hand and person-segmentation processing runs in this browser. Camera frames and captured photos are not uploaded to a Memisite server. Photos stay in this browser session unless you choose to save or share them.</p><p>Stop Camera ends the stream. Leaving the Studio or closing the page also releases camera tracks.</p></section>
+              <section className="prose"><h2>Rendering pipeline</h2><p>Effects read the latest face landmarks from the vision service. Canvas 2D draws overlays independently from camera capture and model inference.</p><p>Tracking is capped at 20 inferences per second. Rendering uses requestAnimationFrame and releases its canvas resources when an effect is reset or the camera stops.</p></section>
+            </>}
+            {activeTab === 'effects' && <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />}
+            {activeTab === 'backgrounds' && <VirtualBackgroundControls enabled={virtualBackgroundEnabled} background={virtualBackgroundStyle} status={segmentation.status} error={segmentation.error} onEnabledChange={setVirtualBackgroundEnabled} onBackgroundChange={setVirtualBackgroundStyle} />}
+            {activeTab === 'memes' && <MemeLibrary selectedEffectId={selectedEffectId} onApply={setSelectedEffectId} cameraReady={isReady && previewLive} />}
+            {activeTab === 'gestures' && <GestureLab enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} config={gestureConfig} onConfigChange={(patch) => setGestureConfig((current) => ({ ...current, ...patch }))} onApplyPreset={(preset: GesturePreset) => { setGestureConfig(preset.config); setGestureMappings(preset.mappings); setGestureEnabled(preset.config.enabled); }} />}
+            {activeTab === 'captions' && <CaptionEditor settings={captionSettings} onChange={(patch) => setCaptionSettings((current) => ({ ...current, ...patch }))} onApply={() => setSelectedEffectId('meme-caption')} selected={selectedEffectId === 'meme-caption'} />}
+            {activeTab === 'device-check' && <DeviceCheck />}
+            {activeTab === 'creations' && <MyCreations snapshot={{ selectedEffectId, captionSettings, gestureEnabled, gestureConfig, gestureMappings, virtualBackgroundEnabled, virtualBackgroundStyle }} onLoad={(snapshot: StudioCreationSnapshot) => { setSelectedEffectId(snapshot.selectedEffectId); setCaptionSettings(snapshot.captionSettings); setGestureEnabled(snapshot.gestureEnabled); setGestureConfig(snapshot.gestureConfig); setGestureMappings(snapshot.gestureMappings); setVirtualBackgroundEnabled(snapshot.virtualBackgroundEnabled); setVirtualBackgroundStyle(snapshot.virtualBackgroundStyle); setActiveTab('studio'); }} />}
           </aside>
         </section>}
       </main>
