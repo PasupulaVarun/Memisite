@@ -16,7 +16,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isValidConfig(value: unknown): value is GestureConfig {
   if (!isRecord(value)) return false;
-  return value.enabled === true
+  return typeof value.enabled === 'boolean'
     && typeof value.confidenceThreshold === 'number' && value.confidenceThreshold >= 0.4 && value.confidenceThreshold <= 0.95
     && typeof value.stableWindowMs === 'number' && value.stableWindowMs >= 100 && value.stableWindowMs <= 1000
     && typeof value.cooldownMs === 'number' && value.cooldownMs >= 300 && value.cooldownMs <= 5000
