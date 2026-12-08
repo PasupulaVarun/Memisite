@@ -1,7 +1,7 @@
 interface Props {
   enabled: boolean;
   background: 'blur' | 'studio';
-  status: 'idle' | 'loading' | 'ready' | 'error';
+  status: 'idle' | 'loading' | 'ready' | 'fallback' | 'error';
   error: string | null;
   onEnabledChange: (enabled: boolean) => void;
   onBackgroundChange: (background: 'blur' | 'studio') => void;
@@ -27,7 +27,8 @@ export function VirtualBackgroundControls({ enabled, background, status, error, 
       <p className="virtual-background-controls__status" role="status">
         {status === 'loading' ? 'Loading segmentation model…' :
           status === 'ready' ? 'Person detected locally. Original camera background is replaced.' :
-            status === 'error' ? error ?? 'Segmentation unavailable. Original camera background is shown.' :
+            status === 'fallback' ? 'Segmentation mask is stale or unavailable. Showing the original camera background.' :
+              status === 'error' ? error ?? 'Segmentation unavailable. Original camera background is shown.' :
               'Off — original camera background is shown.'}
       </p>
       <p className="virtual-background-controls__note">If segmentation cannot load or stops, Memisite falls back to the original camera frame. Processing stays on this device.</p>
