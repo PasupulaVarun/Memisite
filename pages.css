@@ -777,3 +777,19 @@
 @media (min-width:900px) {
   .studio__panel { max-height:calc(100svh - 100px); overflow-y:auto; overscroll-behavior:contain; }
 }
+
+/* Final touch-target and mobile scrolling refinements */
+.effects-panel__heading .btn,
+.gesture-rule__manual,
+.gesture-rule select { min-height: 44px; }
+.switch-label { min-height: 44px; padding: 0 4px; }
+@media (max-width: 900px) {
+  .studio__panel {
+    -webkit-overflow-scrolling: touch;
+    scroll-padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 520px) {
+  .capture-bar .btn { min-height: 48px; }
+  .debug-metrics li { min-width: 0; }
+}
