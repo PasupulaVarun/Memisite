@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPersonSegmenter, type SegmentationMask } from './personSegmentation';
 import { getDeviceProfile } from './deviceProfile';
+import { hasNewVideoFrame, SEGMENTATION_INITIAL_MASK_TIMEOUT_MS, SEGMENTATION_MASK_MAX_AGE_MS } from './segmentationRuntime';
 
-export type SegmentationStatus = 'idle' | 'loading' | 'ready' | 'error';
+export type SegmentationStatus = 'idle' | 'loading' | 'ready' | 'fallback' | 'error';
 
 export function usePersonSegmentation(enabled: boolean, videoRef: RefObject<HTMLVideoElement | null>) {
   const [status, setStatus] = useState<SegmentationStatus>('idle');
@@ -22,7 +23,9 @@ export function usePersonSegmentation(enabled: boolean, videoRef: RefObject<HTML
     let raf = 0;
     let segmenter: Awaited<ReturnType<typeof createPersonSegmenter>> | null = null;
     let lastRun = -Infinity;
-    const fps = getDeviceProfile().segmentationFps;
+    let lastVideoTime = -1;
+    let lastMaskAt = -Infinity;
+    const startedAt = performance.now();
     setStatus('loading');
     setError(null);
 
@@ -34,11 +37,18 @@ export function usePersonSegmentation(enabled: boolean, videoRef: RefObject<HTML
       segmenter = instance;
       const tick = (now: number) => {
         if (cancelled) return;
-        if (!document.hidden && video.readyState >= 2 && now - lastRun >= 1000 / fps) {
+        const hasFreshFrame = !document.hidden && video.readyState >= 2 && hasNewVideoFrame(video.currentTime, lastVideoTime);
+        const targetInterval = 1000 / getDeviceProfile().segmentationFps;
+        if (hasFreshFrame && now - lastRun >= targetInterval) {
+          lastVideoTime = video.currentTime;
           lastRun = now;
           try {
-            latest.current = segmenter?.segment(video, now) ?? null;
-            if (latest.current) setStatus('ready');
+            const nextMask = segmenter?.segment(video, now) ?? null;
+            if (nextMask) {
+              latest.current = nextMask;
+              lastMaskAt = now;
+              setStatus('ready');
+            }
           } catch {
             setError('Person segmentation stopped unexpectedly. The original camera background is still available.');
             setStatus('error');
@@ -47,6 +57,14 @@ export function usePersonSegmentation(enabled: boolean, videoRef: RefObject<HTML
             latest.current = null;
             return;
           }
+        }
+
+        const maskAge = now - lastMaskAt;
+        const hasNeverProducedMask = lastMaskAt === -Infinity;
+        if ((hasNeverProducedMask && now - startedAt > SEGMENTATION_INITIAL_MASK_TIMEOUT_MS) ||
+            (!hasNeverProducedMask && maskAge > SEGMENTATION_MASK_MAX_AGE_MS)) {
+          latest.current = null;
+          setStatus((current) => current === 'ready' || current === 'loading' ? 'fallback' : current);
         }
         raf = requestAnimationFrame(tick);
       };
