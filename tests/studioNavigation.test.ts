@@ -7,7 +7,7 @@ const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const layout = readFileSync(new URL('../layout.css', import.meta.url), 'utf8');
 
 test('navigation exposes all six requested workspace tabs', () => {
-  for (const label of ['Studio', 'Memes', 'Effects', 'Backgrounds', 'Captions', 'My Creations']) {
+  for (const label of ['Studio', 'Memes', 'Effects', 'Backgrounds', 'Captions', 'Gesture Lab', 'My Creations']) {
     assert.ok(navigation.includes("label: '" + label + "'"), 'Missing navigation item: ' + label);
   }
   assert.match(navigation, /aria-current=\{activeTab === item\.id \? 'page' : undefined\}/);
@@ -30,4 +30,12 @@ test('navigation has touch-friendly mobile and compact desktop layouts', () => {
   assert.match(layout, /overflow-x: auto/);
   assert.match(layout, /min-height: 44px/);
   assert.match(layout, /@media \(min-width: 900px\)/);
+});
+
+
+test('Gesture Lab is connected to the live tracking engine and exposes local presets', () => {
+  assert.match(app, /activeTab === 'gestures' && <GestureLab/);
+  assert.match(app, /config: gestureConfig/);
+  assert.match(app, /onApplyPreset=/);
+  assert.match(app, /<GestureControls/);
 });
