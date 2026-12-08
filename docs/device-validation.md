@@ -4,43 +4,80 @@ Memisite uses responsive CSS, device-aware inference budgets, local MediaPipe mo
 
 ## Automated checks
 
-The CI workflow runs:
+The CI workflow runs TypeScript checking, gesture tests, capture-composition tests, device/segmentation tests, responsive CSS checks, camera permission/restart tests, vision lifecycle tests, download-failure tests and a production build.
 
-- TypeScript type checking and production build.
-- Gesture and photo composition unit tests.
-- Device-profile tests for constrained and larger viewports.
-- Segmentation mask conversion, stale-mask fallback, and fresh-frame gating tests.
-- Approximate canvas RGBA memory-budget tests.
-- Camera track shutdown tests.
-- Portrait, landscape, laptop breakpoint, touch-target, and safe-area CSS regression tests.
-- Export-mode selection tests for native file sharing versus download-link fallback.
+Coverage includes:
+- Camera permission-denial classification, restart through the camera service and stopping every media track.
+- Model-load failure, disposal while loading and a valid no-face/no-hand inference result.
+- Gesture stability, one-shot behavior, release handling and cooldown.
+- Camera/video plus virtual-background plus effects canvas composition.
+- Download URL allocation and anchor-click failure propagation/cleanup.
+- Device inference budgets, segmentation mask freshness and new-frame gating.
+- CSS contracts for portrait, landscape, laptop widths, touch targets and safe-area spacing.
 
-Canvas memory estimates cover RGBA backing stores only. They do not measure browser/GPU allocations, MediaPipe model memory, thermal load, or actual device frame rate.
+Limitations of the automated suite:
+- It does not drive a real browser permission prompt or React component lifecycle.
+- It does not run a real MediaPipe model against a physical camera.
+- Responsive checks inspect CSS rules; they are not screenshot-based visual regression tests.
+- Canvas memory estimates cover RGBA backing stores only, not browser/GPU allocations, model memory or thermal behavior.
+- Export tests simulate browser failures; they do not verify a real operating-system share sheet or download manager.
 
 ## Physical-device matrix
 
 No physical device/browser combination is marked as verified yet.
 
-| Device class | Browser | Portrait | Landscape | Camera start/stop | Segmentation | Photo export | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Android phone | Chrome | Not tested | Not tested | Not tested | Not tested | Not tested | Not verified |
-| Android phone | Samsung Internet | Not tested | Not tested | Not tested | Not tested | Not tested | Not verified |
-| iPhone | Safari | Not tested | Not tested | Not tested | Not tested | Not tested | Not verified |
-| Laptop | Chrome | Not tested | Not tested | Not tested | Not tested | Not tested | Not verified |
-| Laptop | Firefox | Not tested | Not tested | Not tested | Not tested | Not tested | Not verified |
-| Laptop | Safari | Not tested | Not tested | Not tested | Not tested | Not tested | Not verified |
+| Device class | Browser | Portrait | Landscape | Camera lifecycle | Models/effects | Segmentation | Export | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Android phone | Chrome | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested | Not verified |
+| Android phone | Samsung Internet | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested | Not verified |
+| iPhone | Safari | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested | Not verified |
+| Laptop | Chrome | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested | Not verified |
+| Laptop | Firefox | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested | Not verified |
+| Laptop | Safari | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested | Not verified |
 
 ## Manual acceptance checks
 
-For each physical device/browser combination:
+Run these checks on each device/browser row and record the OS and browser versions.
 
-1. Load the site over HTTPS and grant camera permission only after pressing Start Camera.
-2. Check the studio and panels in portrait and landscape. Confirm controls remain reachable, no horizontal overflow appears, and the page respects safe-area insets.
-3. Start camera, enable face effects, gestures, and virtual background one at a time. Observe responsiveness and whether the segmentation fallback restores the original camera frame when masks stop updating.
-4. Switch background styles and rotate the device while the camera is active. Check that inference adapts and the preview remains aligned.
-5. Stop the camera. Confirm the camera indicator turns off, video tracks end, and inference/segmentation canvases and model instances are released.
-6. Capture a photo with a sticker/caption/filter and virtual background enabled. Compare the exported PNG to the review preview.
-7. Verify the browser's native file share or download behavior, including dismissing the share sheet and retrying after an export error.
-8. Repeat a short session after the device warms up. Record observed inference FPS, memory if available, frame drops, and any browser warnings.
+### Camera lifecycle
 
-Only mark a device/browser row verified after all relevant checks pass on that actual device.
+1. Open the deployed HTTPS URL. Confirm the browser asks for camera permission only after Start Camera is pressed.
+2. Deny permission. Confirm the page explains the denial and does not repeatedly prompt. Change the site permission in browser settings, press Try Again and confirm preview starts.
+3. Start the camera, stop it, then start it again. Confirm the second stream works and the camera indicator follows the active state.
+4. While the permission prompt is open, press Cancel. If permission is later granted, confirm the late-arriving stream is stopped.
+5. Start the camera and leave the Studio/navigate away or close the page. Confirm the camera indicator turns off and no track remains active. Return using browser back/forward if applicable and verify the UI does not claim the old stream is still live.
+
+### Models, face detection and effects
+
+6. Enable Debug landmarks. Confirm face and hand models load. Temporarily block the model asset requests in browser developer tools and reload; confirm a readable model-load error and retry/continue behavior, not an uncaught error.
+7. Keep your face outside the frame. Confirm the UI reports no face after the detection grace period and no stale effect remains visible. Return to the frame and confirm tracking resumes.
+8. Switch rapidly between Main character, Comic glasses and Meme caption, then Reset. Confirm only the selected effect is visible and the previous canvas/render loop is cleaned up.
+9. Enable gesture triggers. Hold a supported gesture: it should fire once, show cooldown, and not fire repeatedly while held. Release it for the configured release window, wait out cooldown, then repeat and confirm it fires once again.
+
+### Segmentation and capture
+
+10. Enable Virtual background, test both blur and studio styles, then disable it. Confirm the original camera frame is restored. If the segmentation model is blocked or its mask stops updating, confirm the app falls back to the original camera background.
+11. Capture with no effect, with each effect, and with virtual background plus an effect. Compare the review image to the stage; verify mirroring, crop, background and overlay order.
+12. Download/share the image. Dismiss the native share sheet and retry. Simulate a download failure if possible; confirm the error is readable and the review image remains available.
+
+### Responsive layout, accessibility and console
+
+13. Test portrait and landscape. Confirm no horizontal overflow, panels remain scrollable, capture controls stay reachable and safe-area spacing is respected.
+14. Test laptop widths and browser zoom. Confirm the stage and controls do not overlap.
+15. Navigate using keyboard only. Confirm visible focus, meaningful button names, labelled switches/selects and logical focus order. Check status/error messages with a screen reader if available.
+16. Open browser developer tools. Record uncaught exceptions, rejected promises, failed model/WASM requests, repeated warnings and resource errors. Normal MediaPipe informational logs should be distinguished from errors.
+17. Repeat a short session after the device warms up. Record observed inference FPS, memory if available, frame drops and whether the device becomes uncomfortably hot.
+
+## Recording results
+
+For each row, record:
+- Device model, OS version and browser version.
+- Screen orientation and viewport dimensions.
+- Permission denied/recovery and camera restart results.
+- Model load, no-face, effect switching and gesture cooldown results.
+- Segmentation fallback and capture-compositing results.
+- Download/share result and any error text.
+- Console errors/warnings, approximate FPS and memory observations.
+- Date, tester and pass/fail notes.
+
+Only mark a device/browser row verified after all relevant checks pass on that actual device. Do not infer iPhone, Android or laptop support from desktop CI or an HTTPS response.
