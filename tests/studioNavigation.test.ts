@@ -16,7 +16,9 @@ test('navigation exposes all six requested workspace tabs', () => {
 
 test('the live camera stage remains mounted independently of workspace selection', () => {
   assert.match(app, /const \[activeTab, setActiveTab\] = useState<StudioTab>\('studio'\)/);
-  assert.ok(app.includes('className={'));
+  const stageIndex = app.indexOf('className={`stage');
+  const panelIndex = app.indexOf('<aside className="studio__panel"');
+  assert.ok(stageIndex >= 0 && panelIndex > stageIndex, 'The live preview must stay outside tab-specific panels.');
   assert.match(app, /<video ref=\{videoRef\} className="stage__video"/);
   assert.match(app, /<StudioNavigation activeTab=\{activeTab\} onChange=\{setActiveTab\} \/>/);
   assert.match(app, /useCamera\(\)/);
@@ -24,8 +26,8 @@ test('the live camera stage remains mounted independently of workspace selection
 });
 
 test('navigation has touch-friendly mobile and compact desktop layouts', () => {
-  assert.match(layout, /@media \(max-width: 759px\)/);
+  assert.match(layout, /@media \(max-width: 899px\)/);
   assert.match(layout, /overflow-x: auto/);
   assert.match(layout, /min-height: 44px/);
-  assert.match(layout, /@media \(min-width: 760px\)/);
+  assert.match(layout, /@media \(min-width: 900px\)/);
 });
