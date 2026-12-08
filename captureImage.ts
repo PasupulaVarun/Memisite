@@ -57,10 +57,18 @@ export async function createStudioCapture(source: StudioCaptureSource): Promise<
   drawStudioComposition(context, bounds.width, bounds.height, video, overlay, virtualBackground);
 
   return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error('The browser could not encode the photo. Try again.'));
-    }, 'image/png');
+    try {
+      canvas.toBlob((blob) => {
+        canvas.width = 1;
+        canvas.height = 1;
+        if (blob) resolve(blob);
+        else reject(new Error('The browser could not encode the photo. Try again.'));
+      }, 'image/png');
+    } catch (error) {
+      canvas.width = 1;
+      canvas.height = 1;
+      reject(error);
+    }
   });
 }
 
@@ -92,7 +100,12 @@ export function chooseCaptureExportMode(canShareFiles: boolean): CaptureExportMo
 export async function downloadCapture(blob: Blob, filename: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
   if (typeof File !== 'undefined' && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     const file = new File([blob], filename, { type: blob.type || 'image/png' });
-    const canShareFiles = typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+    let canShareFiles = false;
+    try {
+      canShareFiles = typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+    } catch {
+      canShareFiles = false;
+    }
     if (chooseCaptureExportMode(canShareFiles) === 'share-sheet') {
       try {
         await navigator.share({ files: [file], title: 'Memisite photo' });
