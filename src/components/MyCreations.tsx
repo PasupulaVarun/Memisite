@@ -72,13 +72,6 @@ export function MyCreations({ snapshot, onLoad }: Props) {
     setMessage('Creation renamed.');
   };
 
-  const deleteSelected = () => {
-    if (!selectedId) return;
-    setCreations((current) => removeStudioCreation(current, selectedId));
-    setSelectedId('');
-    setMessage('Creation deleted from this browser.');
-  };
-
   const importFile = async (file?: File) => {
     if (!file) return;
     try {
