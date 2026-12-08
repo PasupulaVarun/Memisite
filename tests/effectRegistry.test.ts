@@ -8,7 +8,7 @@ const renderer = readFileSync(new URL('../src/effects/CanvasEffectsLayer.tsx', i
 test('effect IDs are unique and every registered effect has a renderer branch', () => {
   const ids = effectRegistry.map((effect) => effect.id);
   assert.equal(new Set(ids).size, ids.length);
-  for (const id of ids) assert.ok(renderer.includes(`effectId===''${id}''`.replaceAll("''", "'")), `Missing renderer for ${id}`);
+  for (const id of ids) assert.ok(renderer.includes("effectId==='" + id + "'"), `Missing renderer for ${id}`);
 });
 
 test('effect definitions are ready and use supported categories', () => {
