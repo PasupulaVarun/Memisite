@@ -39,6 +39,21 @@ test('requires release before a repeated gesture can fire again',()=>{
   engine.update([hand],900,config);
   assert.equal(engine.update([hand],1320,config).events.length,1);
 });
+test('enforces cooldown after release before allowing a second trigger',()=>{
+  const engine=new GestureEngine(), hand=makeHand('thumbs-up'), none:HandTrack[]=[];
+  engine.update([hand],0,config);
+  const first=engine.update([hand],310,config);
+  assert.equal(first.events.length,1);
+  engine.update(none,400,config);
+  engine.update(none,850,config);
+  engine.update([hand],900,config);
+  const cooling=engine.update([hand],1200,config);
+  assert.equal(cooling.events.length,0);
+  assert.equal(cooling.statuses.find((item)=>item.gesture==='thumbs-up')?.phase,'cooldown');
+  const ready=engine.update([hand],1320,config);
+  assert.equal(ready.events.length,1);
+});
+
 test('rejects low-confidence hand classifications',()=>{
   const engine=new GestureEngine(), weak=makeHand('thumbs-up',.2);
   assert.equal(scoreGesture(weak,'thumbs-up'),0);
