@@ -14,6 +14,17 @@ import { CaptureReview } from './components/CaptureReview';
 import { usePersonSegmentation } from '../usePersonSegmentation';
 import { VirtualBackgroundLayer } from './components/VirtualBackgroundLayer';
 import { VirtualBackgroundControls } from './components/VirtualBackgroundControls';
+import { StudioNavigation, type StudioTab } from './components/StudioNavigation';
+import { WorkspacePlaceholder } from './components/WorkspacePlaceholder';
+
+const workspaceCopy: Record<StudioTab, { title: string; intro: string }> = {
+  studio: { title: 'Your creative studio', intro: 'Your live workspace stays open while you explore tools. Camera and tracking run locally in this browser.' },
+  memes: { title: 'Meme library', intro: 'Browse and apply meme templates to your Studio composition.' },
+  effects: { title: 'Effects', intro: 'Choose an effect and see it in the persistent live Studio preview.' },
+  backgrounds: { title: 'Backgrounds', intro: 'Control the existing local person-segmentation backgrounds.' },
+  captions: { title: 'Captions', intro: 'Custom caption editing will be added in a later milestone.' },
+  creations: { title: 'My Creations', intro: 'Local project saving will be added in a later milestone.' },
+};
 
 export default function App() {
   const { state, previewLive, videoRef, start, stop, onPreviewPlaying } = useCamera();
@@ -22,6 +33,7 @@ export default function App() {
   const [captureUrl, setCaptureUrl] = useState<string | null>(null);
   const [captureFilename, setCaptureFilename] = useState('');
   const [captureError, setCaptureError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<StudioTab>('studio');
   const [isReviewingCapture, setIsReviewingCapture] = useState(false);
   const [debugEnabled, setDebugEnabled] = useState(false);
   const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
@@ -100,6 +112,7 @@ export default function App() {
     <div className="shell">
       <header className="topnav"><div className="topnav__inner">
         <a className="brand" href="/" aria-label="Memisite home"><span className="brand__mark">M</span><span className="brand__name">Memisite</span></a>
+        <StudioNavigation activeTab={activeTab} onChange={setActiveTab} />
         <span className={`badge ${isReady ? 'badge--live' : 'badge--accent'}`} role="status">
           {isReady ? 'Camera active' : isRequesting ? 'Connecting camera' : hasError ? 'Camera error' : 'Camera off'}
         </span>
@@ -107,8 +120,8 @@ export default function App() {
 
       <main className="shell__main page">
         <div className="page-header"><div>
-          <h1 className="page-header__title">{isReviewingCapture ? 'Your photo' : 'Your creative studio'}</h1>
-          <p className="page-header__intro">{isReviewingCapture ? 'Review the finished image before downloading it.' : 'Start your camera when you are ready. Face and hand tracking runs locally in this browser; video frames are never uploaded.'}</p>
+          <h1 className="page-header__title">{isReviewingCapture ? 'Your photo' : workspaceCopy[activeTab].title}</h1>
+          <p className="page-header__intro">{isReviewingCapture ? 'Review the finished image before downloading it.' : workspaceCopy[activeTab].intro}</p>
         </div></div>
 
         {isReviewingCapture && captureUrl && captureFilename ? (
@@ -170,12 +183,19 @@ export default function App() {
             </section>
           </div>
 
-          <aside className="studio__panel">
-            <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />
-            <VirtualBackgroundControls enabled={virtualBackgroundEnabled} background={virtualBackgroundStyle} status={segmentation.status} error={segmentation.error} onEnabledChange={setVirtualBackgroundEnabled} onBackgroundChange={setVirtualBackgroundStyle} />
-            <GestureControls enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} />
-            <section className="prose" aria-labelledby="privacy-notice-title"><h2 id="privacy-notice-title">Privacy notice</h2><p>Camera access starts only when you press Start Camera. Memisite uses video only — it does not request microphone access.</p><p>Face, hand and person-segmentation processing runs in this browser. Camera frames and captured photos are not uploaded to a Memisite server. Photos stay in this browser session unless you choose to save or share them.</p><p>Stop Camera ends the stream. Leaving the Studio or closing the page also releases camera tracks.</p></section>
-            <section className="prose"><h2>Rendering pipeline</h2><p>Effects read the latest face landmarks from the vision service. Canvas 2D draws overlays independently from camera capture and model inference.</p><p>Tracking is capped at 20 inferences per second. Rendering uses requestAnimationFrame and releases its canvas resources when an effect is reset or the camera stops.</p></section>
+          <aside className="studio__panel" aria-label={`${workspaceCopy[activeTab].title} tools`}>
+            {activeTab === 'studio' && <>
+              <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />
+              <VirtualBackgroundControls enabled={virtualBackgroundEnabled} background={virtualBackgroundStyle} status={segmentation.status} error={segmentation.error} onEnabledChange={setVirtualBackgroundEnabled} onBackgroundChange={setVirtualBackgroundStyle} />
+              <GestureControls enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} />
+              <section className="prose" aria-labelledby="privacy-notice-title"><h2 id="privacy-notice-title">Privacy notice</h2><p>Camera access starts only when you press Start Camera. Memisite uses video only — it does not request microphone access.</p><p>Face, hand and person-segmentation processing runs in this browser. Camera frames and captured photos are not uploaded to a Memisite server. Photos stay in this browser session unless you choose to save or share them.</p><p>Stop Camera ends the stream. Leaving the Studio or closing the page also releases camera tracks.</p></section>
+              <section className="prose"><h2>Rendering pipeline</h2><p>Effects read the latest face landmarks from the vision service. Canvas 2D draws overlays independently from camera capture and model inference.</p><p>Tracking is capped at 20 inferences per second. Rendering uses requestAnimationFrame and releases its canvas resources when an effect is reset or the camera stops.</p></section>
+            </>}
+            {activeTab === 'effects' && <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />}
+            {activeTab === 'backgrounds' && <VirtualBackgroundControls enabled={virtualBackgroundEnabled} background={virtualBackgroundStyle} status={segmentation.status} error={segmentation.error} onEnabledChange={setVirtualBackgroundEnabled} onBackgroundChange={setVirtualBackgroundStyle} />}
+            {activeTab === 'memes' && <WorkspacePlaceholder eyebrow="MEME LIBRARY" title="Meme templates are coming next" description="Milestone 2 will add searchable, licensed templates, favorites and one-click application to this live Studio." />}
+            {activeTab === 'captions' && <WorkspacePlaceholder eyebrow="CAPTION EDITOR" title="Custom captions are not available yet" description="The caption editor is scheduled for a later milestone. Existing built-in meme effects remain available in Effects." />}
+            {activeTab === 'creations' && <WorkspacePlaceholder eyebrow="LOCAL PROJECTS" title="Your saved creations will live here" description="Local project saving and reopening are planned for a later milestone. Nothing is being saved automatically in this version." />}
           </aside>
         </section>}
       </main>
