@@ -32,3 +32,16 @@ export function estimateCanvasRgbaBytes(width: number, height: number, pixelRati
   const safeHeight = Math.max(1, Math.ceil(height * pixelRatio));
   return safeWidth * safeHeight * 4 * Math.max(1, Math.floor(layers));
 }
+
+export interface InferenceBudget {
+  maxFps: number;
+  maxDimension: number;
+}
+
+/** Apply a caller ceiling to the profile selected for the current viewport/device. */
+export function getInferenceBudget(profile: DeviceProfile = getDeviceProfile(), requestedMaxFps = 30): InferenceBudget {
+  return {
+    maxFps: Math.max(1, Math.min(requestedMaxFps, profile.maxFps)),
+    maxDimension: profile.maxInferenceDimension,
+  };
+}
