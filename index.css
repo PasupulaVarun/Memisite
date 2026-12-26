@@ -1,5 +1,8 @@
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/bricolage-grotesque";
 @import './tokens.css';
 @import './base.css';
 @import './layout.css';
 @import './components.css';
 @import './pages.css';
+@import './site.css';

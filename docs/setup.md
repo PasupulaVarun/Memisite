@@ -29,7 +29,7 @@ Do not commit generated model or WASM files unless the repository's asset policy
 npm run dev
 ```
 
-Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Press Start Camera to request permission. Turn on Debug landmarks, an effect, gesture triggers or Virtual background to load the relevant model pipeline.
+Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Press Start Camera to request permission. Auto reactions run after the camera preview starts. Enabling a virtual background loads the separate segmentation model.
 
 ## Verify before deployment
 

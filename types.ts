@@ -6,6 +6,7 @@ export interface Landmark {
 }
 
 export interface FaceTrack {
+  shapes?: Record<string, number>;
   landmarks: Landmark[];
   /**
    * MediaPipe's FaceLandmarker does not report a per-face score. Detection is

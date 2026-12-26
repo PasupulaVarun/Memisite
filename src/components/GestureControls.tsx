@@ -15,7 +15,7 @@ export function GestureControls({enabled,onEnabledChange,mappings,onMappingChang
       <div><h2 id="gesture-controls-title">Gesture triggers</h2><p>Use a hand gesture to activate an effect.</p></div>
       <label className="switch-label"><input type="checkbox" checked={enabled} onChange={(e)=>onEnabledChange(e.target.checked)}/><span>{enabled?'Enabled':'Disabled'}</span></label>
     </div>
-    <p className="gesture-controls__note">Triggers require at least 68% gesture score for 320 ms. A held gesture fires once; release it before triggering again.</p>
+    <p className="gesture-controls__note">Hold a gesture steady to activate it once. Release it to trigger again. Tune sensitivity and timing in Gesture Lab.</p>
     {!trackingReady && enabled && <p className="gesture-controls__tracking">Start the camera to load hand tracking.</p>}
     {enabled && trackingReady && trackingLost && <p className="gesture-controls__tracking" role="status">Hand tracking lost. Show your hand to resume.</p>}
     <div className="gesture-controls__list">

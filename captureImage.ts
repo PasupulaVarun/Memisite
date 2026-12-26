@@ -1,3 +1,4 @@
+import { drawReaction } from './src/captureReaction';
 import { containRect } from './overlayGeometry';
 import { getDeviceProfile } from './deviceProfile';
 
@@ -55,6 +56,7 @@ export async function createStudioCapture(source: StudioCaptureSource): Promise<
   context.scale(pixelRatio, pixelRatio);
   const virtualBackground = stage.querySelector<HTMLCanvasElement>('.virtual-background__canvas');
   drawStudioComposition(context, bounds.width, bounds.height, video, overlay, virtualBackground);
+  drawReaction(context, stage, bounds);
 
   return new Promise<Blob>((resolve, reject) => {
     try {

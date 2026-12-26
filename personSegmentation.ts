@@ -1,3 +1,4 @@
+import { preferCpu } from './visionDevice';
 const base = import.meta.env.BASE_URL;
 const WASM_PATH = `${base}mediapipe/wasm`;
 const MODEL_PATH = `${base}models/selfie_segmenter.tflite`;
@@ -21,7 +22,7 @@ export async function createPersonSegmenter(): Promise<PersonSegmenter> {
   let segmenter: Awaited<ReturnType<typeof ImageSegmenter.createFromOptions>>;
   try {
     segmenter = await ImageSegmenter.createFromOptions(fileset, {
-      baseOptions: { modelAssetPath: MODEL_PATH, delegate: 'GPU' },
+      baseOptions: { modelAssetPath: MODEL_PATH, delegate: preferCpu() ? 'CPU' : 'GPU' },
       runningMode: 'VIDEO',
       outputCategoryMask: true,
       outputConfidenceMasks: false,

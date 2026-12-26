@@ -1,72 +1,42 @@
 # Memisite
 
-Memisite is a browser-based live meme studio. It uses the camera, face and hand landmarks, gesture triggers, visual effects and person segmentation to make a live preview interactive.
+[Open Memisite](https://memisite26.vercel.app/) · [Live Studio](https://memisite26.vercel.app/#studio) · [Meme library](https://memisite26.vercel.app/#library)
 
-## Features in the current build
+Memisite pairs visible face movements and hand poses with images, silent loops and optional sound effects. It uses React, TypeScript, Vite, MediaPipe Tasks Vision and the Web Audio API. The camera and microphone are never requested on page load.
 
-- Camera preview with explicit permission request, cancel, stop, retry and disconnected-device handling.
-- Face and hand tracking through MediaPipe Tasks Vision.
-- Face effects: Main character star sticker, Comic glasses and Meme caption.
-- Gesture triggers: thumbs-up and raised-hand, with stability, cooldown and release checks.
-- Separate person-segmentation feature with blurred or studio-gradient backgrounds.
-- Original-camera-background fallback if segmentation cannot load or its mask becomes stale.
-- Photo capture, review, retake, download and native file sharing where supported.
-- Responsive studio panels, mobile touch targets, portrait/landscape layouts and adaptive inference budgets.
-- Camera and vision cleanup when features are disabled, the camera is stopped, the page is hidden or the Studio unmounts.
+## Try it
 
-## Requirements
+1. Choose **Open Studio**. Press **Start camera** to allow video, or tap a reaction row to preview a match without camera access.
+2. Hold a smile, wink, open mouth, lip pucker, eyebrow raise, head tilt, head turn, thumbs-up, open palm or peace sign. Relax between repeated poses.
+3. Use **Memes** to replace a pose’s default selection. Pin the reaction or turn off **Auto reactions** to keep it fixed. Unmute for optional effects.
+4. Try **Captions**, **Effects**, **Backgrounds** and **Gesture Lab**. **My Creations** stores tool settings and reaction assignments on the device.
+5. Capture and review a PNG. Use the native share sheet where available or download the file. The PNG is a still image. It does not contain audio.
 
-- Node.js 20.19+ or Node.js 22.x
-- npm
-- A modern browser with camera support
+## Development
 
-## Local setup
+Use Node 22.12+ with npm and a modern browser. Camera access requires HTTPS or localhost.
 
-```bash
-git clone https://github.com/PasupulaVarun/Memisite.git
-cd Memisite
-npm install
+```sh
+npm ci
 npm run dev
+npm run test:all
+npm run preview
 ```
 
-Open the local Vite URL (normally `http://localhost:5173`). Camera access is available on localhost for development; deployed sites must use HTTPS.
+Installation prepares local WASM and downloads three models from Google. To repeat that step, use `npm run setup:vision`. Vite preview serves the last production build. See [setup](docs/setup.md) and [device checks](docs/device-validation.md).
 
-During installation, `postinstall` copies the MediaPipe WebAssembly files and downloads three model assets (face, hand and selfie segmentation) into `public/`. This requires internet access during installation/build. To prepare them again:
+## Implementation
 
-```bash
-npm run setup:vision
-```
+- `src/Site.tsx` and `src/Gallery.tsx` handle navigation, filters, saved reactions and motion controls. Studio is loaded on demand.
+- `reactionEngine.ts` filters short or repeated poses. `trackingLoop.ts` performs a single, device-budgeted pass for the face and hand models. The optional segmentation pipeline runs separately.
+- `src/catalog.ts` pairs hand-reviewed media with cues. The 100 entries comprise 82 image templates, 9 GIFs or GIF-format loops, 4 videos and 5 sound effects. The list is curated, with no live popularity claims.
+- `vercel.json` maps fixed CDN paths to the reviewed Imgflip media. `vite.config.ts` mirrors these routes locally. Keep both the catalog and the route list in sync. Do not add an unrestricted proxy.
+- `npm run test:all` checks TypeScript, all test files and the production build. Tests cover the camera and model lifecycle, gesture stability, media mappings, local setups, capture, download and layout contracts. Test physical devices separately.
 
-## Verification commands
+## Media and privacy
 
-| Command | Purpose |
-| --- | --- |
-| `npm run typecheck` | TypeScript check |
-| `npm run test:gesture` | Gesture recognition, stability and cooldown |
-| `npm run test:capture` | Capture composition and export-mode selection |
-| `npm run test:device` | Device budgets, segmentation masks and camera track stopping |
-| `npm run test:responsive` | Responsive CSS contract checks |
-| `npm run test:camera` | Permission denial, camera service restart and shutdown |
-| `npm run test:vision` | Model-load failure, cancellation and no-face result |
-| `npm run test:download` | Download error propagation and temporary-link cleanup |
-| `npm run test:all` | All tests, typecheck and production build |
+See [media credits](docs/media.md) and the [privacy notice](docs/privacy.md). Models and camera processing run locally in the browser. Loading templates still needs network access. Memisite has no account system, tracking backend or photo upload API.
 
-## Privacy
+## Release
 
-Camera permission is requested only after the user presses Start Camera. The app requests video only. Face/hand tracking, gesture recognition and person segmentation run locally in the browser; camera frames are not uploaded to a Memisite server. Captured photos remain in the current browser session unless the user chooses to download or share them.
-
-See [the privacy notice](docs/privacy.md) for details.
-
-## Deployment
-
-The Git repository is connected to Vercel project `memisite_26`. Pushes to `main` run the verification workflow and trigger the connected Vercel deployment. The production site is:
-
-**https://memisite26.vercel.app/**
-
-Camera access requires HTTPS. Verify the deployed site and refresh behavior after each release. Follow [setup and deployment](docs/setup.md) and the [physical-device validation matrix](docs/device-validation.md).
-
-## Test status and limitations
-
-Automated tests verify pure logic, error classification, resource cleanup helpers, canvas composition, responsive CSS contracts and production compilation. They do not prove camera permission prompts, real model inference, actual browser console cleanliness, real share sheets, visual layout quality or thermal/memory behavior on physical devices.
-
-Physical Android, iPhone and laptop/browser combinations must be tested manually and recorded before they are described as supported. Current validation status is tracked in [docs/device-validation.md](docs/device-validation.md).
+GitHub main deploys to the existing Vercel project `memisite_26`. Use a preview branch for release checks. Verify the HTML, model and WASM files, media routes, video playback and camera release before marking a build ready.

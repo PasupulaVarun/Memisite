@@ -87,8 +87,8 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
         }
         if (background === 'studio') {
           const gradient = ctx.createLinearGradient(0, 0, width, height);
-          gradient.addColorStop(0, '#21143e');
-          gradient.addColorStop(1, '#6241a5');
+          gradient.addColorStop(0, '#111914');
+          gradient.addColorStop(1, '#819b50');
           ctx.fillStyle = gradient;
           ctx.fillRect(0, 0, width, height);
         } else {

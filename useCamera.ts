@@ -60,6 +60,11 @@ export function useCamera() {
         },
         { once: true },
       );
+      if (document.hidden) {
+        releaseStream();
+        transition({ status: 'idle' });
+        return;
+      }
       transition({ status: 'camera-ready' });
     } catch (err) {
       if (attempt !== attemptRef.current) return;
@@ -79,14 +84,18 @@ export function useCamera() {
   useEffect(() => {
     const video = videoRef.current;
     if (state.status !== 'camera-ready' || !video || !streamRef.current) return;
-    video.srcObject = streamRef.current;
-    video.play().catch(() => {
-      /* autoplay can be interrupted by a quick stop; nothing to recover */
+    const stream = streamRef.current;
+    video.srcObject = stream;
+    video.play().catch((error: unknown) => {
+      if (stream !== streamRef.current || video.srcObject !== stream || (error instanceof DOMException && error.name === 'AbortError')) return;
+      releaseStream();
+      setPreviewLive(false);
+      transition({ status: 'error', error: 'unknown' });
     });
     return () => {
       video.srcObject = null;
     };
-  }, [state.status]);
+  }, [state.status, releaseStream, transition]);
 
   // Release everything on unmount and when the page goes away.
   useEffect(() => {
@@ -96,8 +105,13 @@ export function useCamera() {
       setPreviewLive(false);
       transition({ status: 'idle' });
     };
+    const onVisibility = () => {
+      if (document.hidden && phaseRef.current === 'camera-ready') onPageHide();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onPageHide);
     return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
       attemptRef.current++;
       releaseStream();

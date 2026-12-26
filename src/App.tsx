@@ -25,18 +25,50 @@ import { MyCreations } from './components/MyCreations';
 import type { StudioCreationSnapshot } from '../studioCreations';
 import { DeviceCheck } from './components/DeviceCheck';
 
-const workspaceCopy: Record<StudioTab, { title: string; intro: string }> = {
-  studio: { title: 'Your creative studio', intro: 'Your live workspace stays open while you explore tools. Camera and tracking run locally in this browser.' },
-  memes: { title: 'Meme library', intro: 'Browse and apply meme templates to your Studio composition.' },
-  effects: { title: 'Effects', intro: 'Choose an effect and see it in the persistent live Studio preview.' },
-  backgrounds: { title: 'Backgrounds', intro: 'Control the existing local person-segmentation backgrounds.' },
-  captions: { title: 'Captions', intro: 'Write and style a caption, then apply it to your live composition.' },
-  gestures: { title: 'Gesture Lab', intro: 'Map hand gestures to effects, tune detection, and save reusable local presets.' },
-  creations: { title: 'My Creations', intro: 'Save, reopen and manage your studio setups on this device.' },
-  'device-check': { title: 'Device Check', intro: 'Check browser support and record real-device QA results before release.' },
+import { Camera, CameraOff, ScanFace, ShieldCheck, SlidersHorizontal, VideoOff } from 'lucide-react';
+import { initialChoices, Picker, ReactionOverlay, ReactionPanel, visualFor } from './Reactions';
+import { byId, type Meme } from './catalog';
+import { type Cue, cues, readCue, ReactionEngine } from '../reactionEngine';
+import type { Settings } from './Site';
+import { Media } from './Media';
+import { stopSound } from './sound';
+
+const workspaceCopy: Record<StudioTab, { title: string }> = {
+  studio: { title: 'Your creative studio' },
+  memes: { title: 'Meme library' },
+  effects: { title: 'Effects' },
+  backgrounds: { title: 'Backgrounds' },
+  captions: { title: 'Captions' },
+  gestures: { title: 'Gesture Lab' },
+  creations: { title: 'My Creations' },
+  'device-check': { title: 'Device Check' },
 };
 
-export default function App() {
+export default function App({settings,initial}:{settings:Settings;initial?:Meme}) {
+  const [auto,setAuto] = useState(true);
+  const [choices,setChoices] = useState(()=>initialChoices(initial));
+  const [current,setCurrent] = useState<Meme|undefined>(initial);
+  const [detected,setDetected] = useState<Cue|null>(null);
+  const detector = useRef(new ReactionEngine());
+  const [capturing,setCapturing] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+
+  function show(item:Meme, cue:Cue|null, manual = false) {
+    setCurrent(item);
+    setDetected(cue);
+    settings.play(item.sound, manual && item.type==='Sound');
+  }
+  const pick = (item:Meme, cue?:Cue) => {
+    if (cue) setChoices(old=>({...old,[cue]:item.id}));
+    show(item,null,true);
+    const stage = stageRef.current;
+    if (stage && stage.getBoundingClientRect().top < 0) {
+      stage.scrollIntoView({block:'start',behavior:settings.motion?'smooth':'instant'});
+    }
+  };
+  const clear = () => { setCurrent(undefined);setDetected(null);stopSound(); };
+  const restore = () => { clear(); setChoices(initialChoices()); setAuto(true); };
+
   const { state, previewLive, videoRef, start, stop, onPreviewPlaying } = useCamera();
   const stageRef = useRef<HTMLDivElement>(null);
   const [captureBlob, setCaptureBlob] = useState<Blob | null>(null);
@@ -45,6 +77,12 @@ export default function App() {
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<StudioTab>('studio');
   const [isReviewingCapture, setIsReviewingCapture] = useState(false);
+  useEffect(() => {
+    panel.current?.scrollTo(0,0);
+    const nav = document.querySelector<HTMLElement>('.workspace-nav');
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && active) nav.scrollLeft += active.getBoundingClientRect().left - nav.getBoundingClientRect().left - 12;
+  }, [activeTab]);
   const [debugEnabled, setDebugEnabled] = useState(false);
   const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
   const [captionSettings, setCaptionSettings] = useState<CaptionSettings>(defaultCaptionSettings);
@@ -59,9 +97,18 @@ export default function App() {
   const isRequesting = state.status === 'requesting-permission';
   const isReady = state.status === 'camera-ready';
   const hasError = state.status === 'error';
-  const trackingEnabled = (debugEnabled || Boolean(selectedEffectId) || gestureEnabled) && isReady && previewLive;
-  const vision = useVisionTracking({ enabled: trackingEnabled, videoRef });
-  const segmentation = usePersonSegmentation(virtualBackgroundEnabled && isReady && previewLive, videoRef);
+  const trackingEnabled = (debugEnabled || Boolean(selectedEffectId) || gestureEnabled || auto) && isReady && previewLive && !isReviewingCapture;
+  useEffect(()=>{
+    detector.current = new ReactionEngine();
+    if (!isReady || isReviewingCapture) stopSound();
+    if (!isReady) setDetected(null);
+  },[isReady,auto,isReviewingCapture]);
+  const vision = useVisionTracking({ enabled: trackingEnabled, videoRef, onFrame:frame=>{
+    if (!auto || capturing || document.querySelector('dialog[open]')) return;
+    const cue = detector.current.update(readCue(frame),frame.timestampMs);
+    if (cue) show(byId.get(choices[cue])!,cue);
+  }});
+  const segmentation = usePersonSegmentation(virtualBackgroundEnabled && isReady && previewLive && !isReviewingCapture, videoRef);
   const gestures = useGestureEngine({
     enabled: gestureEnabled && trackingEnabled && vision.status === 'tracking-ready',
     latest: vision.latest,
@@ -88,11 +135,13 @@ export default function App() {
   const handleCapture = async () => {
     const stage = stageRef.current;
     const video = videoRef.current;
-    if (!stage || !video || !isReady || !previewLive) return;
+    if (!stage || !video || !isReady || !previewLive || capturing) return;
+    setCapturing(true);
     setCaptureError(null);
     try {
       const overlay = stage.querySelector<HTMLCanvasElement>('.effects__canvas');
       const blob = await createStudioCapture({ video, overlay, stage });
+      if (!stage.isConnected) return;
       const url = URL.createObjectURL(blob);
       setCaptureUrl(url);
       setCaptureBlob(blob);
@@ -100,7 +149,7 @@ export default function App() {
       setIsReviewingCapture(true);
     } catch (error) {
       setCaptureError(error instanceof Error ? error.message : 'Photo capture failed. Your live preview is still available; try again.');
-    }
+    } finally { setCapturing(false); }
   };
 
   const handleDownload = async () => {
@@ -122,24 +171,17 @@ export default function App() {
   };
 
   return (
-    <div className="shell">
-      <header className="topnav"><div className="topnav__inner">
-        <a className="brand" href="/" aria-label="Memisite home"><span className="brand__mark">M</span><span className="brand__name">Memisite</span></a>
-        <StudioNavigation activeTab={activeTab} onChange={setActiveTab} />
-        <span className={`badge ${isReady ? 'badge--live' : 'badge--accent'}`} role="status">
-          {isReady ? 'Camera active' : isRequesting ? 'Connecting camera' : hasError ? 'Camera error' : 'Camera off'}
+    <main id="main" className="wrap workbench" tabIndex={-1}>
+      <div className="studio-heading">
+        <h1>{isReviewingCapture?'Your photo':'Live Studio'}</h1>
+        <span className={'camera-status'+(isReady?' active':'')} role="status">
+          <i/>{isReady ? 'Camera active' : isRequesting ? 'Connecting' : hasError ? 'Camera error' : 'Camera off'}
         </span>
-      </div></header>
-
-      <main className="shell__main page">
-        <div className="page-header"><div>
-          <h1 className="page-header__title">{isReviewingCapture ? 'Your photo' : workspaceCopy[activeTab].title}</h1>
-          <p className="page-header__intro">{isReviewingCapture ? 'Review the finished image before downloading it.' : workspaceCopy[activeTab].intro}</p>
-        </div></div>
-
-        {isReviewingCapture && captureUrl && captureFilename ? (
-          <CaptureReview src={captureUrl} filename={captureFilename} error={captureError} onDownload={handleDownload} onRetake={handleRetake} onReturn={() => setIsReviewingCapture(false)} />
-        ) : <section className="studio" aria-label="Camera studio">
+      </div>
+      {!isReviewingCapture && <StudioNavigation activeTab={activeTab} onChange={setActiveTab} />}
+      {isReviewingCapture && captureUrl && captureFilename &&
+        <CaptureReview src={captureUrl} filename={captureFilename} error={captureError} onDownload={handleDownload} onRetake={handleRetake} onReturn={() => setIsReviewingCapture(false)} />}
+      <section className="studio" aria-label="Camera studio" hidden={isReviewingCapture}>
           <div className="studio__main">
             <div ref={stageRef} className={`stage ${segmentation.status === "ready" ? "stage--virtual-background" : ""}`} data-state={state.status} role="region" aria-label="Live camera preview">
               <video ref={videoRef} className="stage__video" autoPlay muted playsInline onPlaying={onPreviewPlaying} aria-label="Your live camera preview" hidden={!isReady} />
@@ -147,31 +189,36 @@ export default function App() {
               {trackingEnabled && vision.status === 'tracking-ready' && debugEnabled && <DebugOverlay videoRef={videoRef} latest={vision.latest} />}
               {trackingEnabled && vision.status === 'tracking-ready' && selectedEffectId && <CanvasEffectsLayer videoRef={videoRef} latest={vision.latest} effectId={selectedEffectId} captionSettings={captionSettings} />}
 
+              {current && isReady && previewLive && <ReactionOverlay item={current} motion={settings.motion}/>}
               {!isReady && <div className="stage__content" aria-live="polite" aria-atomic="true">
                 {isRequesting ? <><span className="spinner" /><h2 className="stage__title">Waiting for camera access</h2><p className="stage__text">Your browser may ask you to allow camera access. You can cancel at any time.</p></> :
-                  hasError ? <><h2 className="stage__title">{cameraErrorCopy[state.error].title}</h2><p className="stage__text">{cameraErrorCopy[state.error].body}</p></> :
-                    <><h2 className="stage__title">Your camera is off</h2><p className="stage__text">Press Start Camera to turn on your camera and see the live preview here.</p></>}
+                  hasError ? <><VideoOff size={32}/><h2 className="stage__title">{cameraErrorCopy[state.error].title}</h2><p className="stage__text">{cameraErrorCopy[state.error].body}</p></> :
+                    current ? <><div className="pose-demo"><Media key={current.id} item={visualFor(current)} motion={settings.motion} eager/></div>
+                      <h2 className="stage__title">{current.name}</h2><p className="stage__text">Preview · {cues[current.cue]}</p></> :
+                    <><span className="scan"><ScanFace size={48} strokeWidth={1.6}/></span><h2 className="stage__title">Ready for your close-up?</h2><p className="stage__text">Start your camera to match a meme to your expression or gesture.</p></>}
                 <div className="stage__actions">{isRequesting ? <button className="btn btn--secondary" onClick={stop}>Cancel</button> :
-                  <button className="btn btn--primary" onClick={start}>{hasError ? 'Try again' : 'Start Camera'}</button>}</div>
+                  <button className="pill primary" onClick={start}><Camera size={19}/>{hasError ? 'Try again' : 'Start camera'}</button>}</div>
+                {!isRequesting && <div className="protect"><ShieldCheck size={15}/> On-device tracking · No microphone</div>}
               </div>}
 
               {isReady && !previewLive && <div className="stage__content" role="status" aria-live="polite"><span className="spinner" /><h2 className="stage__title">Starting live preview</h2><p className="stage__text">The camera is connected. Waiting for video playback.</p></div>}
-              {isReady && previewLive && <div className="live-pill"><span className="live-pill__dot" />LIVE PREVIEW</div>}
-              {trackingEnabled && vision.status === 'loading-model' && <div className="effect-status"><span className="spinner spinner--small" />Loading face tracking…</div>}
-              {trackingEnabled && visionFailed && <div className="effect-status effect-status--error">{visionError.title} — {visionError.body}</div>}
-              {trackingEnabled && vision.status === 'tracking-ready' && selectedEffectId && vision.stats.faces === 0 && missingFace && <div className="effect-status">Move into the frame to activate this face effect.</div>}
+              {isReady && previewLive && <div className="live-pill"><span className="live-pill__dot" />{auto && detected ? cues[detected] : 'LIVE'}</div>}
+              {trackingEnabled && vision.status === 'loading-model' && <div className="effect-status"><span className="spinner spinner--small" />Loading face and hand tracking…</div>}
+              {trackingEnabled && visionFailed && <div className="effect-status effect-status--error">{visionError.title} <button className="text-link" onClick={vision.retry}>Retry tracking</button></div>}
+              {trackingEnabled && vision.status === 'tracking-ready' && (auto || (selectedEffectId && selectedEffectId !== "meme-caption")) && vision.stats.faces === 0 && vision.stats.hands.length === 0 && missingFace && <div className="effect-status">Show your face or a hand in good light.</div>}
             </div>
 
-            <div className="capture-bar">
-              <button className="btn btn--primary" onClick={handleCapture} disabled={!isReady || !previewLive}>Capture Photo</button>
-              {isReady ? <button className="btn btn--secondary" onClick={stop}>Stop Camera</button> :
-                isRequesting ? <button className="btn btn--secondary" onClick={stop}>Cancel Request</button> :
-                  <button className="btn btn--secondary" onClick={start}>{hasError ? 'Try Again' : 'Start Camera'}</button>}
-              {captureBlob && <button className="btn btn--secondary" onClick={() => setIsReviewingCapture(true)}>Review last capture</button>}
-              <p className="capture-bar__hint">{isReady ? 'Capture includes the mirrored camera frame, active virtual background and visual effects.' : 'Start the camera to take a photo. Images stay on this device.'}</p>
+            {(isReady || captureBlob) && <div className="capture-bar">
+              {isReady && <>
+                <button className="pill primary" onClick={handleCapture} disabled={!previewLive || capturing}><Camera size={18}/>{capturing?'Capturing…':'Capture photo'}</button>
+                <button className="pill secondary" onClick={stop}><CameraOff size={17}/>Stop camera</button>
+              </>}
+              {captureBlob && <button className="pill secondary" onClick={() => setIsReviewingCapture(true)}>Review last capture</button>}
               {captureError && <p className="capture-review__error" role="alert">{captureError}</p>}
-            </div>
-
+            </div>}
+            {isReady && <p className="capture-note" role="status">{current ? current.name + (auto?' · Auto reactions':' · Pinned') : 'Select a meme or try a pose.'} {current?.type==='Sound' && !settings.sound && 'Enable sounds to hear this reaction.'}</p>}
+            <details className="diagnostics">
+            <summary><SlidersHorizontal size={16}/> Tracking details</summary>
             <section className="debug-panel" aria-labelledby="debug-title">
               <div className="debug-panel__header"><div><h2 id="debug-title">Landmark debug</h2><p className="debug-panel__subtext">Face mesh and hand skeleton, drawn over the live preview.</p></div>
                 <button className={`btn ${debugEnabled ? 'btn--primary' : 'btn--secondary'}`} onClick={() => setDebugEnabled((enabled) => !enabled)} disabled={!isReady || !previewLive} aria-pressed={debugEnabled}>{debugEnabled ? 'Turn debug off' : 'Debug landmarks'}</button>
@@ -194,27 +241,32 @@ export default function App() {
                         {vision.stats.faces > 0 && <p className="debug-panel__note">FaceLandmarker does not expose a per-face confidence score.</p>}
                       </>}
             </section>
+            </details>
           </div>
 
-          <aside className="studio__panel" aria-label={`${workspaceCopy[activeTab].title} tools`}>
-            {activeTab === 'studio' && <>
-              <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />
-              <VirtualBackgroundControls enabled={virtualBackgroundEnabled} background={virtualBackgroundStyle} status={segmentation.status} error={segmentation.error} onEnabledChange={setVirtualBackgroundEnabled} onBackgroundChange={setVirtualBackgroundStyle} />
-              <GestureControls enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} />
-              <section className="prose" aria-labelledby="privacy-notice-title"><h2 id="privacy-notice-title">Privacy notice</h2><p>Camera access starts only when you press Start Camera. Memisite uses video only — it does not request microphone access.</p><p>Face, hand and person-segmentation processing runs in this browser. Camera frames and captured photos are not uploaded to a Memisite server. Photos stay in this browser session unless you choose to save or share them.</p><p>Stop Camera ends the stream. Leaving the Studio or closing the page also releases camera tracks.</p></section>
-              <section className="prose"><h2>Rendering pipeline</h2><p>Effects read the latest face landmarks from the vision service. Canvas 2D draws overlays independently from camera capture and model inference.</p><p>Tracking is capped at 20 inferences per second. Rendering uses requestAnimationFrame and releases its canvas resources when an effect is reset or the camera stops.</p></section>
-            </>}
+          <aside className="studio__panel" ref={panel} aria-label={`${workspaceCopy[activeTab].title} tools`}>
+            {activeTab === 'studio' && <ReactionPanel settings={settings} auto={auto} choices={choices} current={current} onAuto={setAuto} onPick={pick} onClear={clear} onReset={restore}/>}
+            {activeTab === 'memes' && <Picker settings={settings} current={current} onPick={(item, cue)=>{pick(item,cue);setActiveTab('studio');}}/>}
+            {activeTab === 'effects' && <details className="diagnostics"><summary>Favorite effect templates</summary><MemeLibrary selectedEffectId={selectedEffectId} onApply={setSelectedEffectId} cameraReady={isReady && previewLive} /></details>}
             {activeTab === 'effects' && <EffectsPanel selectedEffectId={selectedEffectId} onSelect={setSelectedEffectId} onReset={resetEffects} disabled={!isReady || !previewLive} />}
             {activeTab === 'backgrounds' && <VirtualBackgroundControls enabled={virtualBackgroundEnabled} background={virtualBackgroundStyle} status={segmentation.status} error={segmentation.error} onEnabledChange={setVirtualBackgroundEnabled} onBackgroundChange={setVirtualBackgroundStyle} />}
-            {activeTab === 'memes' && <MemeLibrary selectedEffectId={selectedEffectId} onApply={setSelectedEffectId} cameraReady={isReady && previewLive} />}
+
+            {activeTab === 'studio' && <details className="diagnostics">
+              <summary>Gesture effects</summary>
+              <GestureControls enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} />
+            </details>}
             {activeTab === 'gestures' && <GestureLab enabled={gestureEnabled} onEnabledChange={setGestureEnabled} mappings={gestureMappings} onMappingChange={updateGestureMapping} statuses={gestures.statuses} trackingLost={gestures.trackingLost} trackingReady={trackingEnabled && vision.status === 'tracking-ready'} onManualActivate={setSelectedEffectId} config={gestureConfig} onConfigChange={(patch) => setGestureConfig((current) => ({ ...current, ...patch }))} onApplyPreset={(preset: GesturePreset) => { setGestureConfig(preset.config); setGestureMappings(preset.mappings); setGestureEnabled(preset.config.enabled); }} />}
             {activeTab === 'captions' && <CaptionEditor settings={captionSettings} onChange={(patch) => setCaptionSettings((current) => ({ ...current, ...patch }))} onApply={() => setSelectedEffectId('meme-caption')} selected={selectedEffectId === 'meme-caption'} />}
             {activeTab === 'device-check' && <DeviceCheck />}
-            {activeTab === 'creations' && <MyCreations snapshot={{ selectedEffectId, captionSettings, gestureEnabled, gestureConfig, gestureMappings, virtualBackgroundEnabled, virtualBackgroundStyle }} onLoad={(snapshot: StudioCreationSnapshot) => { setSelectedEffectId(snapshot.selectedEffectId); setCaptionSettings(snapshot.captionSettings); setGestureEnabled(snapshot.gestureEnabled); setGestureConfig(snapshot.gestureConfig); setGestureMappings(snapshot.gestureMappings); setVirtualBackgroundEnabled(snapshot.virtualBackgroundEnabled); setVirtualBackgroundStyle(snapshot.virtualBackgroundStyle); setActiveTab('studio'); }} />}
+            {activeTab === 'creations' && <MyCreations snapshot={{ selectedEffectId, captionSettings, gestureEnabled, gestureConfig, gestureMappings, virtualBackgroundEnabled, virtualBackgroundStyle, reactions: { auto, choices, activeId:current?.id } }} onLoad={(snapshot: StudioCreationSnapshot) => { setSelectedEffectId(snapshot.selectedEffectId); setCaptionSettings(snapshot.captionSettings); setGestureEnabled(snapshot.gestureEnabled); setGestureConfig(snapshot.gestureConfig); setGestureMappings(snapshot.gestureMappings); setVirtualBackgroundEnabled(snapshot.virtualBackgroundEnabled); setVirtualBackgroundStyle(snapshot.virtualBackgroundStyle);
+              const saved = snapshot.reactions;
+              setAuto(saved?.auto ?? true);
+              setCurrent(saved?.activeId ? byId.get(saved.activeId) : undefined);
+              setDetected(null);
+              setChoices(saved?.choices ?? initialChoices());
+              setActiveTab('studio'); }} />}
           </aside>
-        </section>}
-      </main>
-      <footer className="footer"><div className="footer__inner"><span>Memisite · Make memes move with you.</span><span>Camera and landmark processing stay on your device.</span></div></footer>
-    </div>
+      </section>
+    </main>
   );
 }

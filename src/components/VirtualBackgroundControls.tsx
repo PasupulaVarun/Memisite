@@ -11,7 +11,7 @@ export function VirtualBackgroundControls({ enabled, background, status, error, 
   return (
     <section className="virtual-background-controls" aria-labelledby="virtual-background-title">
       <div className="virtual-background-controls__heading">
-        <div><h2 id="virtual-background-title">Virtual background</h2><p>Separate person segmentation feature</p></div>
+        <div><h2 id="virtual-background-title">Virtual background</h2><p>Blur the room or replace it with a gradient.</p></div>
         <label className="switch-label">
           <input type="checkbox" checked={enabled} onChange={(event) => onEnabledChange(event.target.checked)} />
           <span>{enabled ? 'On' : 'Off'}</span>

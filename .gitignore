@@ -4,3 +4,5 @@ public/models/
 public/mediapipe/
 *.log
 .DS_Store
+*.tsbuildinfo
+.vercel/

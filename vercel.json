@@ -1,0 +1,432 @@
+{
+  "framework": "vite",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/clips/1ur9b0.jpg",
+      "destination": "https://i.imgflip.com/1ur9b0.jpg"
+    },
+    {
+      "source": "/clips/8gg6cb.jpg",
+      "destination": "https://i.imgflip.com/2/8gg6cb.jpg"
+    },
+    {
+      "source": "/clips/8gg6cb.mp4",
+      "destination": "https://i.imgflip.com/8gg6cb.mp4"
+    },
+    {
+      "source": "/clips/7bk2.jpg",
+      "destination": "https://i.imgflip.com/7bk2.jpg"
+    },
+    {
+      "source": "/clips/4qbbg8.jpg",
+      "destination": "https://i.imgflip.com/2/4qbbg8.jpg"
+    },
+    {
+      "source": "/clips/4qbbg8.mp4",
+      "destination": "https://i.imgflip.com/4qbbg8.mp4"
+    },
+    {
+      "source": "/clips/23ls.jpg",
+      "destination": "https://i.imgflip.com/23ls.jpg"
+    },
+    {
+      "source": "/clips/oqii0.jpg",
+      "destination": "https://i.imgflip.com/oqii0.jpg"
+    },
+    {
+      "source": "/clips/7za4ve.jpg",
+      "destination": "https://i.imgflip.com/2/7za4ve.jpg"
+    },
+    {
+      "source": "/clips/7za4ve.mp4",
+      "destination": "https://i.imgflip.com/7za4ve.mp4"
+    },
+    {
+      "source": "/clips/3mnrho.jpg",
+      "destination": "https://i.imgflip.com/3mnrho.jpg"
+    },
+    {
+      "source": "/clips/s71u5.jpg",
+      "destination": "https://i.imgflip.com/s71u5.jpg"
+    },
+    {
+      "source": "/clips/4qcood.jpg",
+      "destination": "https://i.imgflip.com/2/4qcood.jpg"
+    },
+    {
+      "source": "/clips/4qcood.mp4",
+      "destination": "https://i.imgflip.com/4qcood.mp4"
+    },
+    {
+      "source": "/clips/4t0m5.jpg",
+      "destination": "https://i.imgflip.com/4t0m5.jpg"
+    },
+    {
+      "source": "/clips/4bd1a0.jpg",
+      "destination": "https://i.imgflip.com/2/4bd1a0.jpg"
+    },
+    {
+      "source": "/clips/4bd1a0.mp4",
+      "destination": "https://i.imgflip.com/4bd1a0.mp4"
+    },
+    {
+      "source": "/clips/1h7in3.jpg",
+      "destination": "https://i.imgflip.com/1h7in3.jpg"
+    },
+    {
+      "source": "/clips/4tfpox.jpg",
+      "destination": "https://i.imgflip.com/2/4tfpox.jpg"
+    },
+    {
+      "source": "/clips/4tfpox.mp4",
+      "destination": "https://i.imgflip.com/4tfpox.mp4"
+    },
+    {
+      "source": "/clips/4p3h78.jpg",
+      "destination": "https://i.imgflip.com/4p3h78.jpg"
+    },
+    {
+      "source": "/clips/3u04h5.jpg",
+      "destination": "https://i.imgflip.com/3u04h5.jpg"
+    },
+    {
+      "source": "/clips/7h6g4.jpg",
+      "destination": "https://i.imgflip.com/7h6g4.jpg"
+    },
+    {
+      "source": "/clips/8p0a.jpg",
+      "destination": "https://i.imgflip.com/8p0a.jpg"
+    },
+    {
+      "source": "/clips/2i1zwr.jpg",
+      "destination": "https://i.imgflip.com/2i1zwr.jpg"
+    },
+    {
+      "source": "/clips/3ho6l0.jpg",
+      "destination": "https://i.imgflip.com/3ho6l0.jpg"
+    },
+    {
+      "source": "/clips/86vlk.jpg",
+      "destination": "https://i.imgflip.com/86vlk.jpg"
+    },
+    {
+      "source": "/clips/1bip.jpg",
+      "destination": "https://i.imgflip.com/1bip.jpg"
+    },
+    {
+      "source": "/clips/51g8j3.jpg",
+      "destination": "https://i.imgflip.com/2/51g8j3.jpg"
+    },
+    {
+      "source": "/clips/51g8j3.mp4",
+      "destination": "https://i.imgflip.com/51g8j3.mp4"
+    },
+    {
+      "source": "/clips/2q8o3q.jpg",
+      "destination": "https://i.imgflip.com/4/2q8o3q.jpg"
+    },
+    {
+      "source": "/clips/7h5jh9.jpg",
+      "destination": "https://i.imgflip.com/7h5jh9.jpg"
+    },
+    {
+      "source": "/clips/3bce1n.jpg",
+      "destination": "https://i.imgflip.com/3bce1n.jpg"
+    },
+    {
+      "source": "/clips/2fm6x.jpg",
+      "destination": "https://i.imgflip.com/2fm6x.jpg"
+    },
+    {
+      "source": "/clips/345v97.jpg",
+      "destination": "https://i.imgflip.com/345v97.jpg"
+    },
+    {
+      "source": "/clips/5ni1a.jpg",
+      "destination": "https://i.imgflip.com/5ni1a.jpg"
+    },
+    {
+      "source": "/clips/372syy.jpg",
+      "destination": "https://i.imgflip.com/4/372syy.jpg"
+    },
+    {
+      "source": "/clips/34y5.jpg",
+      "destination": "https://i.imgflip.com/34y5.jpg"
+    },
+    {
+      "source": "/clips/2ucx49.jpg",
+      "destination": "https://i.imgflip.com/2ucx49.jpg"
+    },
+    {
+      "source": "/clips/707bul.jpg",
+      "destination": "https://i.imgflip.com/4/707bul.jpg"
+    },
+    {
+      "source": "/clips/22bdq6.jpg",
+      "destination": "https://i.imgflip.com/22bdq6.jpg"
+    },
+    {
+      "source": "/clips/7e296s.jpg",
+      "destination": "https://i.imgflip.com/7e296s.jpg"
+    },
+    {
+      "source": "/clips/3iqf8o.jpg",
+      "destination": "https://i.imgflip.com/3iqf8o.jpg"
+    },
+    {
+      "source": "/clips/2v9onc.jpg",
+      "destination": "https://i.imgflip.com/4/2v9onc.jpg"
+    },
+    {
+      "source": "/clips/79tcop.jpg",
+      "destination": "https://i.imgflip.com/79tcop.jpg"
+    },
+    {
+      "source": "/clips/28j0te.jpg",
+      "destination": "https://i.imgflip.com/28j0te.jpg"
+    },
+    {
+      "source": "/clips/94ww3.jpg",
+      "destination": "https://i.imgflip.com/94ww3.jpg"
+    },
+    {
+      "source": "/clips/8ezowm.jpg",
+      "destination": "https://i.imgflip.com/8ezowm.jpg"
+    },
+    {
+      "source": "/clips/2oo7h0.jpg",
+      "destination": "https://i.imgflip.com/2oo7h0.jpg"
+    },
+    {
+      "source": "/clips/30lnga.jpg",
+      "destination": "https://i.imgflip.com/4/30lnga.jpg"
+    },
+    {
+      "source": "/clips/26hb.jpg",
+      "destination": "https://i.imgflip.com/4/26hb.jpg"
+    },
+    {
+      "source": "/clips/br1q2.jpg",
+      "destination": "https://i.imgflip.com/br1q2.jpg"
+    },
+    {
+      "source": "/clips/9tfntu.jpg",
+      "destination": "https://i.imgflip.com/9tfntu.jpg"
+    },
+    {
+      "source": "/clips/1agnf.jpg",
+      "destination": "https://i.imgflip.com/1agnf.jpg"
+    },
+    {
+      "source": "/clips/3lmzyx.jpg",
+      "destination": "https://i.imgflip.com/3lmzyx.jpg"
+    },
+    {
+      "source": "/clips/45jjob.jpg",
+      "destination": "https://i.imgflip.com/4/45jjob.jpg"
+    },
+    {
+      "source": "/clips/7xe2a5.jpg",
+      "destination": "https://i.imgflip.com/4/7xe2a5.jpg"
+    },
+    {
+      "source": "/clips/cso0v.jpg",
+      "destination": "https://i.imgflip.com/4/cso0v.jpg"
+    },
+    {
+      "source": "/clips/brsab.jpg",
+      "destination": "https://i.imgflip.com/4/brsab.jpg"
+    },
+    {
+      "source": "/clips/1jwhww.jpg",
+      "destination": "https://i.imgflip.com/1jwhww.jpg"
+    },
+    {
+      "source": "/clips/54hjww.jpg",
+      "destination": "https://i.imgflip.com/54hjww.jpg"
+    },
+    {
+      "source": "/clips/24y43o.jpg",
+      "destination": "https://i.imgflip.com/24y43o.jpg"
+    },
+    {
+      "source": "/clips/2hgfw.jpg",
+      "destination": "https://i.imgflip.com/2hgfw.jpg"
+    },
+    {
+      "source": "/clips/90lsp.jpg",
+      "destination": "https://i.imgflip.com/90lsp.jpg"
+    },
+    {
+      "source": "/clips/1cf8by.jpg",
+      "destination": "https://i.imgflip.com/4/1cf8by.jpg"
+    },
+    {
+      "source": "/clips/30b1gx.jpg",
+      "destination": "https://i.imgflip.com/4/30b1gx.jpg"
+    },
+    {
+      "source": "/clips/2gnnjh.jpg",
+      "destination": "https://i.imgflip.com/4/2gnnjh.jpg"
+    },
+    {
+      "source": "/clips/4s84fb.jpg",
+      "destination": "https://i.imgflip.com/4/4s84fb.jpg"
+    },
+    {
+      "source": "/clips/wxica.jpg",
+      "destination": "https://i.imgflip.com/4/wxica.jpg"
+    },
+    {
+      "source": "/clips/2xscjb.jpg",
+      "destination": "https://i.imgflip.com/4/2xscjb.jpg"
+    },
+    {
+      "source": "/clips/1bij.jpg",
+      "destination": "https://i.imgflip.com/4/1bij.jpg"
+    },
+    {
+      "source": "/clips/1itoun.jpg",
+      "destination": "https://i.imgflip.com/4/1itoun.jpg"
+    },
+    {
+      "source": "/clips/3si4.jpg",
+      "destination": "https://i.imgflip.com/4/3si4.jpg"
+    },
+    {
+      "source": "/clips/vqo9n.jpg",
+      "destination": "https://i.imgflip.com/4/vqo9n.jpg"
+    },
+    {
+      "source": "/clips/26ae.jpg",
+      "destination": "https://i.imgflip.com/4/26ae.jpg"
+    },
+    {
+      "source": "/clips/m78d.jpg",
+      "destination": "https://i.imgflip.com/4/m78d.jpg"
+    },
+    {
+      "source": "/clips/1bhf.jpg",
+      "destination": "https://i.imgflip.com/4/1bhf.jpg"
+    },
+    {
+      "source": "/clips/1o00in.jpg",
+      "destination": "https://i.imgflip.com/4/1o00in.jpg"
+    },
+    {
+      "source": "/clips/26am.jpg",
+      "destination": "https://i.imgflip.com/4/26am.jpg"
+    },
+    {
+      "source": "/clips/1bio.jpg",
+      "destination": "https://i.imgflip.com/4/1bio.jpg"
+    },
+    {
+      "source": "/clips/6gwau.jpg",
+      "destination": "https://i.imgflip.com/4/6gwau.jpg"
+    },
+    {
+      "source": "/clips/8c9dbh.jpg",
+      "destination": "https://i.imgflip.com/4/8c9dbh.jpg"
+    },
+    {
+      "source": "/clips/21ajtl.jpg",
+      "destination": "https://i.imgflip.com/4/21ajtl.jpg"
+    },
+    {
+      "source": "/clips/1ihzfe.jpg",
+      "destination": "https://i.imgflip.com/4/1ihzfe.jpg"
+    },
+    {
+      "source": "/clips/1bhw.jpg",
+      "destination": "https://i.imgflip.com/4/1bhw.jpg"
+    },
+    {
+      "source": "/clips/2p4sv0.jpg",
+      "destination": "https://i.imgflip.com/4/2p4sv0.jpg"
+    },
+    {
+      "source": "/clips/16zox.jpg",
+      "destination": "https://i.imgflip.com/4/16zox.jpg"
+    },
+    {
+      "source": "/clips/5lc1pb.jpg",
+      "destination": "https://i.imgflip.com/4/5lc1pb.jpg"
+    },
+    {
+      "source": "/clips/20nxv5.jpg",
+      "destination": "https://i.imgflip.com/4/20nxv5.jpg"
+    },
+    {
+      "source": "/clips/3e0bpx.jpg",
+      "destination": "https://i.imgflip.com/2/3e0bpx.jpg"
+    },
+    {
+      "source": "/clips/3e0bpx.mp4",
+      "destination": "https://i.imgflip.com/3e0bpx.mp4"
+    },
+    {
+      "source": "/clips/18ps27.jpg",
+      "destination": "https://i.imgflip.com/4/18ps27.jpg"
+    },
+    {
+      "source": "/clips/43a45p.jpg",
+      "destination": "https://i.imgflip.com/4/43a45p.jpg"
+    },
+    {
+      "source": "/clips/1xon97.jpg",
+      "destination": "https://i.imgflip.com/4/1xon97.jpg"
+    },
+    {
+      "source": "/clips/8p4u8c.jpg",
+      "destination": "https://i.imgflip.com/2/8p4u8c.jpg"
+    },
+    {
+      "source": "/clips/8p4u8c.mp4",
+      "destination": "https://i.imgflip.com/8p4u8c.mp4"
+    },
+    {
+      "source": "/clips/u0pf0.jpg",
+      "destination": "https://i.imgflip.com/4/u0pf0.jpg"
+    },
+    {
+      "source": "/clips/1c81c1.jpg",
+      "destination": "https://i.imgflip.com/4/1c81c1.jpg"
+    },
+    {
+      "source": "/clips/7e44v0.jpg",
+      "destination": "https://i.imgflip.com/4/7e44v0.jpg"
+    },
+    {
+      "source": "/clips/884kw8.jpg",
+      "destination": "https://i.imgflip.com/2/884kw8.jpg"
+    },
+    {
+      "source": "/clips/884kw8.mp4",
+      "destination": "https://i.imgflip.com/884kw8.mp4"
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+import { useState } from 'react';
+import { ArrowRight, CirclePlay, Pin, Search, Sparkles, Volume2, X } from 'lucide-react';
+import { byId, defaultPicks, findMemes, sounds, type Meme } from './catalog';
+import { cues, cueIds, type Cue } from '../reactionEngine';
+import { Credit, Media } from './Media';
+import type { Settings } from './Site';
+
+export type Choices = Record<Cue, string>;
+export const visualFor = (item: Meme) => (item.type === 'Sound' ? { ...item, type: 'Image' as const } : item);
+
+interface PanelProps {
+  settings: Settings;
+  current?: Meme;
+  choices: Choices;
+  auto: boolean;
+  onAuto: (auto: boolean) => void;
+  onPick: (item: Meme, cue?: Cue) => void;
+  onReset: () => void;
+  onClear: () => void;
+}
+
+export function ReactionPanel({
+  settings,
+  current,
+  choices,
+  auto,
+  onAuto,
+  onPick,
+  onReset,
+  onClear,
+}: PanelProps) {
+  return (
+    <section className="react-panel">
+      <div className="react-head">
+        <h2>
+          <Sparkles size={20} /> Auto reactions
+        </h2>
+        <button
+          className="react-switch"
+          role="switch"
+          aria-checked={auto}
+          aria-label="Auto reactions"
+          onClick={() => onAuto(!auto)}
+        >
+          <i />
+        </button>
+      </div>
+      <p>
+        {auto
+          ? 'Hold a pose for a moment, then relax. Tap any row to preview it without a camera.'
+          : 'Tap any row to choose a fixed reaction. Turn on auto reactions to follow your movements.'}
+      </p>
+      {current && (
+        <div className="react-current">
+          <strong>{current.name}</strong>
+          <button
+            title="Play sound"
+            aria-label={'Play ' + sounds[current.sound][0]}
+            onClick={() => settings.play(current.sound, true)}
+          >
+            <Volume2 size={18} />
+          </button>
+          {auto && (
+            <button title="Pin reaction" aria-label="Pin reaction" onClick={() => onAuto(false)}>
+              <Pin size={17} />
+            </button>
+          )}
+          <button title="Clear reaction" aria-label="Clear reaction" onClick={onClear}>
+            <X size={19} />
+          </button>
+        </div>
+      )}
+      <div className="react-list">
+        {cueIds.map((key) => {
+          const item = byId.get(choices[key])!;
+          return (
+            <button
+              key={key}
+              className="cue"
+              aria-label={'Preview ' + cues[key] + ', ' + item.name}
+              aria-pressed={current?.id === item.id}
+              onClick={() => onPick(item, key)}
+            >
+              <Media item={visualFor(item)} motion={false} />
+              <span>
+                <strong>{cues[key]}</strong>
+                <small>{item.name}</small>
+              </span>
+              <CirclePlay size={19} />
+            </button>
+          );
+        })}
+      </div>
+      <button className="text-link" onClick={onReset}>
+        Restore default reactions
+      </button>
+    </section>
+  );
+}
+
+export function Picker({ settings, current, onPick }: Pick<PanelProps, 'settings' | 'current' | 'onPick'>) {
+  const [search, setSearch] = useState('');
+  const [onlySaved, setOnlySaved] = useState(false);
+  const matches = findMemes(search, 'All', onlySaved ? settings.saved : undefined);
+  return (
+    <section className="react-panel">
+      <h2>Choose a reaction</h2>
+      <p>Pick a meme to pair it with its matching pose. Switch off auto reactions to keep it on screen.</p>
+      <label className="find">
+        <Search size={16} />
+        <input
+          type="search"
+          placeholder="Search reactions…"
+          aria-label="Search reactions"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </label>
+      <label className="switch-label">
+        <input type="checkbox" checked={onlySaved} onChange={(e) => setOnlySaved(e.target.checked)} /> Favorites
+        only
+      </label>
+      <div className="small-grid">
+        {matches.map((item) => (
+          <button key={item.id} aria-pressed={current?.id === item.id} onClick={() => onPick(item, item.cue)}>
+            <Media item={item} motion={false} />
+            <strong>{item.name}</strong>
+            <small>
+              {cues[item.cue]} <ArrowRight size={12} />
+            </small>
+          </button>
+        ))}
+      </div>
+      {!matches.length && (
+        <p>{onlySaved ? 'No matching favorites. Try showing all reactions.' : 'Try another search.'}</p>
+      )}
+    </section>
+  );
+}
+
+export function ReactionOverlay({ item, motion }: { item: Meme; motion: boolean }) {
+  return (
+    <div key={item.id} className="reaction-overlay">
+      <Media item={visualFor(item)} motion={motion} eager />
+      <div>
+        <Credit item={item} />
+      </div>
+    </div>
+  );
+}
+export function initialChoices(item?: Meme): Choices {
+  return item ? { ...defaultPicks, [item.cue]: item.id } : { ...defaultPicks };
+}

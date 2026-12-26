@@ -1,0 +1,277 @@
+import { useEffect, useState, lazy, Suspense } from 'react';
+import {
+  ArrowUpRight,
+  Camera,
+  Menu,
+  Volume2,
+  VolumeX,
+  X,
+  ShieldCheck,
+  ScanFace,
+  Smile,
+  Sparkles,
+} from 'lucide-react';
+import { byId, type Meme, type Sound, sounds } from './catalog';
+import { AudioCredit, Dialog, MotionButton } from './Media';
+import { enableSound, playSound, stopSound } from './sound';
+import { Gallery } from './Gallery';
+
+const Studio = lazy(() => import('./App'));
+type Page = 'home' | 'library' | 'favorites' | 'studio';
+const getPage = (): Page => {
+  const route = location.hash.slice(1).split('/')[0];
+  return route === 'library' || route === 'favorites' || route === 'studio' ? route : 'home';
+};
+const favoriteKey = 'memisite:reactions:v1';
+function getSaved(): Set<string> {
+  try {
+    const data: unknown = JSON.parse(localStorage.getItem(favoriteKey) || '[]');
+    if (Array.isArray(data)) return new Set(data.filter((id) => byId.has(id)));
+  } catch {
+    /* Storage is optional */
+  }
+  return new Set();
+}
+export interface Settings {
+  motion: boolean;
+  sound: boolean;
+  saved: Set<string>;
+  toggleSaved: (item: Meme) => void;
+  play: (sound: Sound, explicit?: boolean) => void;
+  useMeme: (item: Meme) => void;
+}
+
+export default function Site() {
+  const [page, setPage] = useState(getPage);
+  const [menu, setMenu] = useState(false);
+  const [info, setInfo] = useState<'help' | 'privacy' | null>(null);
+  const [motion, setMotion] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [sound, setSound] = useState(false);
+  const [saved, setSaved] = useState(getSaved);
+  const [toast, setToast] = useState('');
+  const [selected, setSelected] = useState(() => byId.get(location.hash.split('/')[1]));
+  const hide = () => {
+    setMenu(false);
+    setInfo(null);
+  };
+  useEffect(() => {
+    function navigate() {
+      setPage(getPage());
+      setSelected(byId.get(location.hash.split('/')[1]));
+      hide();
+      stopSound();
+      window.scrollTo(0, 0);
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMenu(false);
+    }
+    const hideSound = () => {
+      if (document.hidden) stopSound();
+    };
+    window.addEventListener('hashchange', navigate);
+    document.addEventListener('keydown', escape);
+    document.addEventListener('visibilitychange', hideSound);
+    return () => {
+      window.removeEventListener('hashchange', navigate);
+      document.removeEventListener('keydown', escape);
+      document.removeEventListener('visibilitychange', hideSound);
+    };
+  }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(''), 2400);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  const toggleSaved = (item: Meme) => {
+    const next = new Set(saved);
+    if (!next.delete(item.id)) next.add(item.id);
+    setSaved(next);
+    try {
+      localStorage.setItem(favoriteKey, JSON.stringify([...next]));
+    } catch {
+      setToast('Favorites will last until you reload this page.');
+    }
+  };
+  const onAudioError = () => {
+    setSound(false);
+    setToast('Sound unavailable. Check your browser audio settings.');
+  };
+  const toggleAudio = () => {
+    if (sound) stopSound();
+    else enableSound().catch(onAudioError);
+    setSound(!sound);
+  };
+  const settings: Settings = {
+    sound,
+    motion,
+    saved,
+    toggleSaved,
+    play: (clip, explicit) => {
+      if (sound || explicit) playSound(clip).catch(onAudioError);
+    },
+    useMeme: (item) => {
+      location.hash = 'studio/' + item.id;
+    },
+  };
+  const studio = page === 'studio';
+  return (
+    <div className={'site' + (motion ? '' : ' still')}>
+      <a
+        href="#main"
+        className="skip-link"
+        onClick={(e) => {
+          e.preventDefault();
+          document.querySelector<HTMLElement>('main')?.focus();
+        }}
+      >
+        Skip to content
+      </a>
+      <header className="mast">
+        <div className="wrap mast-inner">
+          <a href="#home" aria-label="Memisite home" className="wordmark" onClick={hide}>
+            <img src={new URL('../favicon.svg', import.meta.url).href} alt="" />
+            Memisite
+          </a>
+          <nav className={'site-links' + (menu ? ' expanded' : '')} aria-label="Site navigation">
+            {(['home', 'library', 'favorites'] as const).map((key, i) => (
+              <a key={key} href={'#' + key} aria-current={page === key ? 'page' : undefined} onClick={hide}>
+                {['Home', 'Meme library', 'Favorites'][i]}
+                {key === 'favorites' && saved.size > 0 && <sup>{saved.size}</sup>}
+              </a>
+            ))}
+            <button
+              onClick={() => {
+                setMenu(false);
+                setInfo('help');
+              }}
+            >
+              How it works
+            </button>
+          </nav>
+          <div className="mast-actions">
+            {studio && <MotionButton motion={motion} toggle={() => setMotion(!motion)} />}
+            <button
+              className="icon-button audio-toggle"
+              aria-pressed={sound}
+              onClick={toggleAudio}
+              aria-label={sound ? 'Mute reaction sounds' : 'Enable reaction sounds'}
+              title={sound ? 'Mute sounds' : 'Enable sounds'}
+            >
+              {sound ? <Volume2 size={19} /> : <VolumeX size={19} />}
+            </button>
+            {!studio && (
+              <a className="pill primary mast-cta" href="#studio" onClick={hide}>
+                Open Studio <ArrowUpRight size={17} strokeWidth={2.6} />
+              </a>
+            )}
+            <button
+              className="icon-button hamburger"
+              aria-expanded={menu}
+              aria-label={menu ? 'Close menu' : 'Open menu'}
+              onClick={() => setMenu(!menu)}
+            >
+              {menu ? <X /> : <Menu />}
+            </button>
+          </div>
+        </div>
+      </header>
+      {studio ? (
+        <Suspense
+          fallback={
+            <p className="waiting" role="status">
+              Opening Studio…
+            </p>
+          }
+        >
+          <Studio key={selected?.id} settings={settings} initial={selected} />
+        </Suspense>
+      ) : (
+        <Gallery
+          key={page}
+          page={page}
+          settings={settings}
+          help={() => setInfo('help')}
+          toggleMotion={() => setMotion(!motion)}
+        />
+      )}
+      <footer className="wrap site-footer">
+        <span>
+          Memisite <span className="muted">/</span>{' '}
+          <a href="https://imgflip.com/" target="_blank" rel="noreferrer">
+            Meme templates via Imgflip
+          </a>
+        </span>
+        <button onClick={() => setInfo('privacy')}>
+          <ShieldCheck size={16} /> Privacy &amp; credits
+        </button>
+      </footer>
+      {toast && (
+        <div role="status" className="toast">
+          {toast}
+        </div>
+      )}
+      {info && (
+        <Dialog close={hide} label={info === 'help' ? 'How it works' : 'Privacy and credits'}>
+          {info === 'help' ? (
+            <div className="guide">
+              <h2>How it works</h2>
+              <div>
+                <Camera />
+                <p>
+                  <strong>Start your camera</strong>Open Studio and allow video access. You can also try
+                  reactions without a camera.
+                </p>
+              </div>
+              <div>
+                <ScanFace />
+                <p>
+                  <strong>Make a face</strong>Smile, raise your eyebrows or hold up a hand for a moment. Relax
+                  between poses to trigger another reaction.
+                </p>
+              </div>
+              <div>
+                <Smile />
+                <p>
+                  <strong>Make it yours</strong>Pin a meme, add a caption or switch on sounds. Capture a still
+                  photo and review it before saving.
+                </p>
+              </div>
+              <a className="pill primary" href="#studio" onClick={hide}>
+                <Sparkles size={18} /> Try Studio
+              </a>
+            </div>
+          ) : (
+            <div className="guide">
+              <h2>Privacy &amp; credits</h2>
+              <p>
+                Your camera starts only when you press Start camera. Face and hand tracking runs on this device.
+                We never ask for your microphone or send your camera feed, landmarks or photos to a server.
+              </p>
+              <p>
+                Leaving Studio, hiding this tab or pressing Stop camera releases the stream. Captures stay in
+                memory until you leave Studio or save them. Favorites, presets and saved setups use this
+                browser’s local storage.
+              </p>
+              <p>
+                <a href="https://imgflip.com/" target="_blank" rel="noreferrer">
+                  Imgflip
+                </a>{' '}
+                and{' '}
+                <a href="https://commons.wikimedia.org/" target="_blank" rel="noreferrer">
+                  Wikimedia Commons
+                </a>{' '}
+                host media. Like other web requests, these may share your IP address and requested media with
+                the host. The cards include links to their sources. GIF templates may play as silent videos.
+              </p>
+              <h3>Sound credits</h3>
+              <p>Shortened, leveled effects from Wikimedia Commons.</p>
+              {Object.keys(sounds).map((id) => (
+                <AudioCredit key={id} item={byId.get(id)!} />
+              ))}
+            </div>
+          )}
+        </Dialog>
+      )}
+    </div>
+  );
+}

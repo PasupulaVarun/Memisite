@@ -1,14 +1,11 @@
 # Memisite privacy notice
 
-Memisite uses your camera only after you press **Start Camera**.
+**Start camera** requests video access. No microphone permission is requested. Face positions, expression scores, hand landmarks and background masks are processed locally in browser memory. Memisite does not send your camera feed, photos or landmark coordinates to a server. Its pose rules identify visible movements only.
 
-- **Camera and microphone:** The app requests video only. It does not request microphone access.
-- **On-device processing:** Face landmarks, hand landmarks, gesture recognition and person segmentation run in your browser. Camera frames are not sent to a Memisite server.
-- **Photos:** A photo is created only when you press Capture Photo. The preview is held in the current browser session. Downloading saves it to your device; using the native share sheet sends the photo to the destination you choose.
-- **Models:** Model and WebAssembly assets are downloaded during project installation/build and served by the deployed site. The browser loads those assets to run the vision features.
-- **Stopping:** Press Stop Camera, leave the Studio, or close the page to stop camera tracks. The app does not intentionally retain an active camera stream after those actions.
-- **Storage and accounts:** Memisite has no account system, application backend, cloud photo library or user-photo upload feature in this build.
+**Stop camera**, leaving Studio, hiding the tab or closing the page releases camera tracks. If you deny permission, you can still browse the library and tap reaction rows. Change your browser's site permission to try the camera again.
 
-Your browser and operating system control the camera permission. If you deny access, change the site's camera permission in browser settings before trying again.
+**Capture photo** creates a PNG in memory. Review it before downloading or sharing. Downloads and shares go to the destination you choose. Leaving Studio discards the in-memory capture. There is no cloud gallery.
 
-This notice describes the current application implementation. Hosting providers and the browser may process ordinary network and security logs under their own policies.
+Favorites, gesture presets, saved studio setups including captions, and device check results use local browser storage. Clearing site data removes these settings. Exported setups are JSON files, and may include your caption text. A private browsing session may discard settings.
+
+The site downloads models, fonts and media. Models are prepared at build time and delivered from this site. The host, Imgflip and Wikimedia Commons may receive ordinary network data including IP addresses and requested media paths. The requested template can correspond to an active pose. The site uses no analytics scripts. See [media credits](media.md).

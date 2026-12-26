@@ -1,3 +1,4 @@
+import { preferCpu } from './visionDevice';
 import { VisionError, type FaceTrack, type HandTrack, type LandmarkerBackend, type Landmark } from './types';
 
 /**
@@ -47,7 +48,7 @@ export async function createMediaPipeBackend(): Promise<LandmarkerBackend> {
       minFaceDetectionConfidence: MIN_CONFIDENCE,
       minFacePresenceConfidence: MIN_CONFIDENCE,
       minTrackingConfidence: MIN_CONFIDENCE,
-      outputFaceBlendshapes: false,
+      outputFaceBlendshapes: true,
       outputFacialTransformationMatrixes: false,
     });
     try {
@@ -68,7 +69,7 @@ export async function createMediaPipeBackend(): Promise<LandmarkerBackend> {
 
   let models: Awaited<ReturnType<typeof create>>;
   try {
-    models = await create('GPU');
+    models = await create(preferCpu() ? 'CPU' : 'GPU');
   } catch {
     // No WebGL2/GPU delegate (or it failed): fall back to the slower CPU path.
     models = await create('CPU');
@@ -79,7 +80,8 @@ export async function createMediaPipeBackend(): Promise<LandmarkerBackend> {
   return {
     detectFaces(source, timestampMs): FaceTrack[] {
       const result = face.detectForVideo(source, timestampMs);
-      return result.faceLandmarks.map((points: RawLandmark[]) => ({
+      return result.faceLandmarks.map((points: RawLandmark[], index) => ({
+        shapes: Object.fromEntries((result.faceBlendshapes[index]?.categories ?? []).map(c => [c.categoryName, c.score])),
         landmarks: toLandmarks(points),
         confidence: null,
       }));
