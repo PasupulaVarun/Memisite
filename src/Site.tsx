@@ -139,14 +139,6 @@ export default function Site() {
                 {key === 'favorites' && saved.size > 0 && <sup>{saved.size}</sup>}
               </a>
             ))}
-            <button
-              onClick={() => {
-                setMenu(false);
-                setInfo('help');
-              }}
-            >
-              How it works
-            </button>
           </nav>
           <div className="mast-actions">
             {studio && <MotionButton motion={motion} toggle={() => setMotion(!motion)} />}
@@ -244,13 +236,14 @@ export default function Site() {
             <div className="guide">
               <h2>Privacy &amp; credits</h2>
               <p>
-                Your camera starts only when you press Start camera. Face and hand tracking runs on this device.
-                We never ask for your microphone or send your camera feed, landmarks or photos to a server.
+                Your camera starts only when you press Start camera. Face and hand tracking runs on this
+                device. We never ask for your microphone or send your camera feed, landmarks or photos to a
+                server.
               </p>
               <p>
-                Leaving Studio, hiding this tab or pressing Stop camera releases the stream. Captures stay in
-                memory until you leave Studio or save them. Favorites, presets and saved setups use this
-                browser’s local storage.
+                Reviewing a photo, leaving Studio or hiding this tab stops the camera. Photos stay in memory
+                until you retake or leave Studio. Favorites, presets and saved setups use this browser’s local
+                storage.
               </p>
               <p>
                 <a href="https://imgflip.com/" target="_blank" rel="noreferrer">
@@ -262,6 +255,17 @@ export default function Site() {
                 </a>{' '}
                 host media. Like other web requests, these may share your IP address and requested media with
                 the host. The cards include links to their sources. GIF templates may play as silent videos.
+              </p>
+              <p>
+                Background photography from{' '}
+                <a href="https://unsplash.com/" target="_blank" rel="noreferrer">
+                  Unsplash
+                </a>
+                . Noto Emoji artwork © Google Inc., distributed under the{' '}
+                <a href="/noto-license.txt" target="_blank" rel="noreferrer">
+                  Apache 2.0 license
+                </a>
+                .
               </p>
               <h3>Sound credits</h3>
               <p>Shortened, leveled effects from Wikimedia Commons.</p>

@@ -21,7 +21,9 @@ function installDownloadGlobals(options: { createObjectURL?: () => string; click
         rel: '',
         style: {},
         click: options.click ?? (() => undefined),
-        remove: () => { removed = true; },
+        remove: () => {
+          removed = true;
+        },
       }),
     },
   });
@@ -51,19 +53,78 @@ function installDownloadGlobals(options: { createObjectURL?: () => string; click
 }
 
 test('surfaces a browser object-URL failure to the capture UI', async () => {
-  const globals = installDownloadGlobals({ createObjectURL: () => { throw new Error('URL allocation failed'); } });
+  const globals = installDownloadGlobals({
+    createObjectURL: () => {
+      throw new Error('URL allocation failed');
+    },
+  });
   try {
-    await assert.rejects(downloadCapture(new Blob(['photo'], { type: 'image/png' }), 'photo.png'), /URL allocation failed/);
+    await assert.rejects(
+      downloadCapture(new Blob(['photo'], { type: 'image/png' }), 'photo.png'),
+      /URL allocation failed/,
+    );
   } finally {
     globals.restore();
   }
 });
 
 test('removes the temporary download link when a browser click fails', async () => {
-  const globals = installDownloadGlobals({ click: () => { throw new Error('download blocked'); } });
+  const globals = installDownloadGlobals({
+    click: () => {
+      throw new Error('download blocked');
+    },
+  });
   try {
-    await assert.rejects(downloadCapture(new Blob(['photo'], { type: 'image/png' }), 'photo.png'), /download blocked/);
+    await assert.rejects(
+      downloadCapture(new Blob(['photo'], { type: 'image/png' }), 'photo.png'),
+      /download blocked/,
+    );
     assert.equal(globals.wasRemoved(), true);
+  } finally {
+    globals.restore();
+  }
+});
+
+test('Download bypasses native sharing even when a phone can share files', async () => {
+  let clicks = 0,
+    shares = 0;
+  const globals = installDownloadGlobals({
+    click: () => {
+      clicks++;
+    },
+  });
+  try {
+    Object.assign(navigator, {
+      canShare: () => true,
+      share: async () => {
+        shares++;
+      },
+    });
+    await downloadCapture(new Blob(['photo'], { type: 'image/png' }), 'photo.png');
+    assert.equal(clicks, 1);
+    assert.equal(shares, 0);
+  } finally {
+    globals.restore();
+  }
+});
+
+test('cancelling Share does not initiate a download', async () => {
+  let clicks = 0;
+  const globals = installDownloadGlobals({
+    click: () => {
+      clicks++;
+    },
+  });
+  try {
+    const { shareCapture } = await import('../captureImage');
+    Object.assign(navigator, {
+      canShare: () => true,
+      share: async () => {
+        throw new DOMException('dismissed', 'AbortError');
+      },
+    });
+    assert.equal(await shareCapture(new Blob(['photo'], { type: 'image/png' }), 'photo.png'), 'cancelled');
+    assert.equal(clicks, 0);
   } finally {
     globals.restore();
   }

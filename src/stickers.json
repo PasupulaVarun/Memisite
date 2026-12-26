@@ -1,0 +1,23 @@
+{
+  "head": {
+    "crown": "Royalty", "top-hat": "Top hat", "graduation-cap": "Graduation", "billed-cap": "Cap",
+    "ribbon": "Pink bow", "cowboy-hat-face":"Howdy", "rescue-workers-helmet":"Under construction",
+    "party-popper":"Confetti", "fire":"On fire", "rainbow":"Rainbow", "flying-saucer":"Abducted", "rocket":"Liftoff"
+  },
+  "eyes": {
+    "sunglasses":"Shades", "glasses":"Specs", "goggles":"Goggles", "disguised-face":"Incognito"
+  },
+  "cheeks": {
+    "red-heart":"Blush", "sparkles":"Sparkles", "cherry-blossom":"Sakura", "high-voltage":"Electric",
+    "butterfly":"Butterflies", "snowflake":"Frost", "glowing-star":"Starlight", "paw-prints":"Paw prints"
+  },
+  "side": {
+    "face-with-tears-of-joy":"LOL", "loudly-crying-face":"Crying", "skull":"I’m dead", "clown-face":"Clown mode",
+    "exploding-head":"Mind blown", "face-screaming-in-fear":"Yikes", "star-struck":"Star struck", "smiling-face-with-heart-eyes":"Heart eyes",
+    "eyes":"Side eye", "alien":"Alien", "robot":"Bot mode", "ghost":"Boo",
+    "hundred-points":"100", "collision":"Boom", "anger-symbol":"Fuming", "zzz":"Sleepy",
+    "thinking-face":"Thinking", "smirking-face":"Smirk", "zany-face":"Goofy", "nerd-face":"Nerd",
+    "cat-face":"Kitten", "dog-face":"Puppy", "panda":"Panda", "frog":"Frog",
+    "pizza":"Pizza", "trophy":"Winner", "video-game":"Gamer", "laptop":"Coding"
+  }
+}

@@ -45,11 +45,7 @@ export function ReactionPanel({
           <i />
         </button>
       </div>
-      <p>
-        {auto
-          ? 'Hold a pose for a moment, then relax. Tap any row to preview it without a camera.'
-          : 'Tap any row to choose a fixed reaction. Turn on auto reactions to follow your movements.'}
-      </p>
+      <p>{auto ? 'Hold a pose, then relax. Tap a row to preview.' : 'Pick a reaction to keep on screen.'}</p>
       {current && (
         <div className="react-current">
           <strong>{current.name}</strong>
@@ -100,12 +96,13 @@ export function ReactionPanel({
 
 export function Picker({ settings, current, onPick }: Pick<PanelProps, 'settings' | 'current' | 'onPick'>) {
   const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(18);
   const [onlySaved, setOnlySaved] = useState(false);
   const matches = findMemes(search, 'All', onlySaved ? settings.saved : undefined);
   return (
     <section className="react-panel">
       <h2>Choose a reaction</h2>
-      <p>Pick a meme to pair it with its matching pose. Switch off auto reactions to keep it on screen.</p>
+      <p>Pick a meme to assign it to a pose.</p>
       <label className="find">
         <Search size={16} />
         <input
@@ -113,15 +110,25 @@ export function Picker({ settings, current, onPick }: Pick<PanelProps, 'settings
           placeholder="Search reactions…"
           aria-label="Search reactions"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setLimit(18);
+            setSearch(e.target.value);
+          }}
         />
       </label>
       <label className="switch-label">
-        <input type="checkbox" checked={onlySaved} onChange={(e) => setOnlySaved(e.target.checked)} /> Favorites
-        only
+        <input
+          type="checkbox"
+          checked={onlySaved}
+          onChange={(e) => {
+            setLimit(18);
+            setOnlySaved(e.target.checked);
+          }}
+        />{' '}
+        Favorites only
       </label>
       <div className="small-grid">
-        {matches.map((item) => (
+        {matches.slice(0, limit).map((item) => (
           <button key={item.id} aria-pressed={current?.id === item.id} onClick={() => onPick(item, item.cue)}>
             <Media item={item} motion={false} />
             <strong>{item.name}</strong>
@@ -131,6 +138,11 @@ export function Picker({ settings, current, onPick }: Pick<PanelProps, 'settings
           </button>
         ))}
       </div>
+      {matches.length > limit && (
+        <button className="text-link" onClick={() => setLimit((n) => n + 18)}>
+          Show more
+        </button>
+      )}
       {!matches.length && (
         <p>{onlySaved ? 'No matching favorites. Try showing all reactions.' : 'Try another search.'}</p>
       )}

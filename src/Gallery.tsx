@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ArrowRight,
   AudioLines,
@@ -40,9 +40,32 @@ function Hero({
   inspect,
   motion,
 }: Pick<Props, 'help'> & { inspect: (item: Meme) => void; motion: boolean }) {
+  const art = useRef<HTMLDivElement>(null);
+  function lean(x: number, y: number) {
+    if (!art.current) return;
+    art.current.style.setProperty('--move-x', x + 'px');
+    art.current.style.setProperty('--move-y', y + 'px');
+  }
   return (
-    <section className="splash" aria-labelledby="headline">
-      <div className="hero-art">
+    <section
+      className="splash"
+      aria-labelledby="headline"
+      onPointerMove={(event) => {
+        if (!motion || event.pointerType !== 'mouse') return;
+        const r = event.currentTarget.getBoundingClientRect();
+        lean(
+          ((event.clientX - r.left) / r.width - 0.5) * 22,
+          ((event.clientY - r.top) / r.height - 0.5) * 18,
+        );
+      }}
+      onPointerLeave={() => lean(0, 0)}
+    >
+      <div className="orbit" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="hero-art" ref={art}>
         {['4t0m5', '4bd1a0', '1h7in3', '4tfpox'].map((id, index) => {
           const item = byId.get(id)!;
           return (
@@ -50,6 +73,15 @@ function Hero({
               <button onClick={() => inspect(item)} aria-label={'Preview ' + item.name}>
                 <Media item={item} motion={motion} eager />
               </button>
+              <img
+                className="decal"
+                src={
+                  '/stickers/' +
+                  ['face-with-tears-of-joy', 'fire', 'hundred-points', 'exploding-head'][index] +
+                  '.svg'
+                }
+                alt=""
+              />
               {index === 0 && (
                 <svg className="rays" viewBox="0 0 70 70" aria-hidden="true">
                   <path d="M8 41L2 12M23 45L30 5M40 52L62 26" />
@@ -81,11 +113,16 @@ function Hero({
         <h1 id="headline">
           You move.
           <br />
-          <em>Memes react.</em>
+          <em>
+            Memes react.
+            <svg className="swish" viewBox="0 0 340 25" aria-hidden="true">
+              <path pathLength="1" d="M5 19 Q133 -4 334 8 Q193 6 92 21" />
+            </svg>
+          </em>
         </h1>
         <p>
-          Turn your expressions and gestures into memes,
-          <br className="desktop-break" /> GIFs and sounds in real time.
+          Make a face. Get a meme.
+          <br /> Add stickers and save the shot.
         </p>
         <div className="splash-actions">
           <a className="pill primary" href="#studio">
@@ -136,9 +173,9 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
           </Title>
           <div className="collection-actions">
             <MotionButton motion={motion} toggle={toggleMotion} />
-            {home && (
+            {featured && (
               <a className="more-link" href="#library">
-                View all <ArrowRight size={17} />
+                All {results.length} →
               </a>
             )}
           </div>
@@ -187,7 +224,11 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
           {filtered.map((item) => (
             <article className="tile" key={item.id}>
               <div className="tile-top">
-                <button className="tile-trigger" aria-label={'Preview ' + item.name} onClick={() => show(item)}>
+                <button
+                  className="tile-trigger"
+                  aria-label={'Preview ' + item.name}
+                  onClick={() => show(item)}
+                >
                   <Media item={item} motion={motion} />
                   <span className="tile-tag">
                     {item.type === 'GIF' ? (
@@ -239,17 +280,11 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
             )}
           </div>
         )}
-        {results.length > filtered.length && (
+        {!featured && results.length > filtered.length && (
           <div className="more">
-            {featured ? (
-              <a className="pill secondary" href="#library">
-                Explore all {results.length} reactions <ArrowRight size={16} />
-              </a>
-            ) : (
-              <button className="pill secondary" onClick={() => setLimit((x) => x + 15)}>
-                Show more
-              </button>
-            )}
+            <button className="pill secondary" onClick={() => setLimit((x) => x + 15)}>
+              Show more
+            </button>
           </div>
         )}
       </section>

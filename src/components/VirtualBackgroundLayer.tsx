@@ -1,6 +1,8 @@
 import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react';
 import type { SegmentationMask } from '../../personSegmentation';
+import { capturePainters } from '../../captureImage';
 import { containRect } from '../../overlayGeometry';
+import { sceneById } from '../backgrounds';
 import { categoryMaskToAlpha } from '../../segmentationMask';
 import { getDeviceProfile } from '../../deviceProfile';
 import { isSegmentationMaskFresh } from '../../segmentationRuntime';
@@ -8,10 +10,11 @@ import { isSegmentationMaskFresh } from '../../segmentationRuntime';
 interface Props {
   videoRef: RefObject<HTMLVideoElement | null>;
   latest: MutableRefObject<SegmentationMask | null>;
-  background: 'blur' | 'studio';
+  background: string;
+  onPhotoError: (id: string) => void;
 }
 
-export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) {
+export function VirtualBackgroundLayer({ videoRef, latest, background, onPhotoError }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -25,6 +28,12 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
     const maskCtx = maskCanvas.getContext('2d');
     if (!personCtx || !maskCtx) return;
 
+    const scene = sceneById.get(background);
+    const photo = scene?.photo ? new Image() : null;
+    if (photo && scene?.photo) {
+      photo.onerror = () => onPhotoError(background);
+      photo.src = scene.photo;
+    }
     let raf = 0;
     let width = 0;
     let height = 0;
@@ -32,6 +41,7 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
     let lastMask: SegmentationMask | null = null;
     let maskTimestamp = -1;
     const resize = () => {
+      canvas.dataset.ready = 'false';
       const rect = canvas.getBoundingClientRect();
       pixelRatio = Math.min(getDeviceProfile().canvasPixelRatio, Math.max(1, window.devicePixelRatio || 1));
       width = rect.width;
@@ -46,6 +56,90 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
     observer.observe(canvas);
     resize();
 
+    const paint = (
+      ctx: CanvasRenderingContext2D,
+      pixelRatio: number,
+      personCtx: CanvasRenderingContext2D,
+    ) => {
+      const personCanvas = personCtx.canvas;
+      const frame = containRect(width, height, video.videoWidth, video.videoHeight);
+      if (photo) {
+        if (photo.complete && photo.naturalWidth) {
+          const scale = Math.max(width / photo.naturalWidth, height / photo.naturalHeight);
+          const w = photo.naturalWidth * scale,
+            h = photo.naturalHeight * scale;
+          ctx.drawImage(photo, (width - w) / 2, (height - h) / 2, w, h);
+        } else {
+          ctx.fillStyle = '#111914';
+          ctx.fillRect(0, 0, width, height);
+        }
+      } else if (scene?.colors) {
+        const gradient = ctx.createLinearGradient(0, 0, width, height);
+        const colors = scene.colors;
+        colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+      } else {
+        ctx.save();
+        ctx.fillStyle = '#111914';
+        ctx.fillRect(0, 0, width, height);
+        // Downsample then enlarge for browsers without Canvas2D filter support.
+        if (typeof ctx.filter !== 'string') {
+          personCtx.drawImage(video, 0, 0, 24, 18);
+          ctx.translate(width, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(personCanvas, 0, 0, 24, 18, frame.x, frame.y, frame.width, frame.height);
+        } else {
+          ctx.filter = 'blur(' + 16 * pixelRatio + 'px)';
+          ctx.translate(width, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(video, frame.x, frame.y, frame.width, frame.height);
+        }
+        ctx.restore();
+      }
+
+      personCtx.clearRect(0, 0, personCanvas.width, personCanvas.height);
+      personCtx.save();
+      personCtx.translate(personCanvas.width, 0);
+      personCtx.scale(-1, 1);
+      personCtx.drawImage(
+        video,
+        frame.x * pixelRatio,
+        frame.y * pixelRatio,
+        frame.width * pixelRatio,
+        frame.height * pixelRatio,
+      );
+      personCtx.restore();
+      personCtx.save();
+      personCtx.globalCompositeOperation = 'destination-in';
+      personCtx.translate(personCanvas.width, 0);
+      personCtx.scale(-1, 1);
+      personCtx.drawImage(
+        maskCanvas,
+        frame.x * pixelRatio,
+        frame.y * pixelRatio,
+        frame.width * pixelRatio,
+        frame.height * pixelRatio,
+      );
+      personCtx.restore();
+      personCtx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(personCanvas, 0, 0, width, height);
+    };
+    capturePainters.set(canvas, (output, ratio) => {
+      if (!lastMask || !isSegmentationMaskFresh(lastMask, performance.now())) {
+        throw new Error('Wait for a fresh background before taking a photo.');
+      }
+      const buffer = document.createElement('canvas');
+      buffer.width = output.canvas.width;
+      buffer.height = output.canvas.height;
+      const tmp = buffer.getContext('2d');
+      if (!tmp) throw new Error('Could not compose the background. Try again.');
+      try {
+        paint(output, ratio, tmp);
+      } finally {
+        buffer.width = buffer.height = 1;
+      }
+    });
     const render = () => {
       const now = performance.now();
       const mask = latest.current;
@@ -57,7 +151,7 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
           maskCanvas.height = mask.height;
         }
         const image = maskCtx.createImageData(mask.width, mask.height);
-        const alpha = categoryMaskToAlpha(mask);
+        const alpha = mask.alpha ?? categoryMaskToAlpha(mask);
         for (let i = 0; i < alpha.length; i++) {
           const offset = i * 4;
           image.data[offset] = 255;
@@ -73,52 +167,24 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
         maskTimestamp = -1;
       }
       if (video.readyState >= 2 && video.videoWidth) {
-        const frame = containRect(width, height, video.videoWidth, video.videoHeight);
         if (!lastMask) {
-          // Never leave a stale cut-out on screen: immediately restore the live
-          // mirrored camera frame until a fresh segmentation mask is available.
-          ctx.save();
-          ctx.translate(width, 0);
-          ctx.scale(-1, 1);
-          ctx.drawImage(video, frame.x, frame.y, frame.width, frame.height);
-          ctx.restore();
+          // A stale mask must never expose the room in an export.
+          canvas.dataset.ready = 'false';
+          ctx.fillStyle = '#111914';
+          ctx.fillRect(0, 0, width, height);
           raf = requestAnimationFrame(render);
           return;
         }
-        if (background === 'studio') {
-          const gradient = ctx.createLinearGradient(0, 0, width, height);
-          gradient.addColorStop(0, '#111914');
-          gradient.addColorStop(1, '#819b50');
-          ctx.fillStyle = gradient;
-          ctx.fillRect(0, 0, width, height);
-        } else {
-          ctx.save();
-          ctx.filter = 'blur(16px)';
-          ctx.translate(width, 0);
-          ctx.scale(-1, 1);
-          ctx.drawImage(video, frame.x, frame.y, frame.width, frame.height);
-          ctx.restore();
-        }
-
-        personCtx.clearRect(0, 0, personCanvas.width, personCanvas.height);
-        personCtx.save();
-        personCtx.translate(personCanvas.width, 0);
-        personCtx.scale(-1, 1);
-        personCtx.drawImage(video, frame.x * pixelRatio, frame.y * pixelRatio, frame.width * pixelRatio, frame.height * pixelRatio);
-        personCtx.restore();
-        personCtx.save();
-        personCtx.globalCompositeOperation = 'destination-in';
-        personCtx.translate(personCanvas.width, 0);
-        personCtx.scale(-1, 1);
-        personCtx.drawImage(maskCanvas, frame.x * pixelRatio, frame.y * pixelRatio, frame.width * pixelRatio, frame.height * pixelRatio);
-        personCtx.restore();
-        personCtx.globalCompositeOperation = 'source-over';
-        ctx.drawImage(personCanvas, 0, 0, width, height);
+        paint(ctx, pixelRatio, personCtx);
+        const ready = String(!photo || (photo.complete && !!photo.naturalWidth));
+        if (canvas.dataset.ready !== ready) canvas.dataset.ready = ready;
       }
       raf = requestAnimationFrame(render);
     };
     raf = requestAnimationFrame(render);
     return () => {
+      capturePainters.delete(canvas);
+      if (photo) photo.onerror = null;
       cancelAnimationFrame(raf);
       observer.disconnect();
       ctx.clearRect(0, 0, width, height);
@@ -126,7 +192,14 @@ export function VirtualBackgroundLayer({ videoRef, latest, background }: Props) 
       maskCanvas.width = maskCanvas.height = 1;
       canvas.width = canvas.height = 1;
     };
-  }, [background, latest, videoRef]);
+  }, [background, latest, videoRef, onPhotoError]);
 
-  return <canvas ref={canvasRef} className="virtual-background__canvas" aria-hidden="true" />;
+  return (
+    <canvas
+      data-scene={background}
+      ref={canvasRef}
+      className="virtual-background__canvas"
+      aria-hidden="true"
+    />
+  );
 }

@@ -1,35 +1,103 @@
-import { useMemo, useState } from 'react';
-import { effectCategories, effectRegistry, type EffectCategory } from '../../effectRegistry';
+import { useState } from 'react';
+import { Search } from 'lucide-react';
+import { effectRegistry, type Anchor } from '../../effectRegistry';
+import { frameIds, frames, type FrameId } from '../effects/frames';
 
 interface Props {
   selectedEffectId: string | null;
-  onSelect: (id: string) => void;
+  onSelect: (id: string | null) => void;
+  frameId: FrameId | null;
+  onFrame: (id: FrameId | null) => void;
   onReset: () => void;
-  disabled?: boolean;
 }
+const groups: [Anchor | 'all', string][] = [
+  ['all', 'All'],
+  ['head', 'Head'],
+  ['eyes', 'Eyes'],
+  ['cheeks', 'Cheeks'],
+  ['side', 'Mood'],
+];
 
-export function EffectsPanel({ selectedEffectId, onSelect, onReset, disabled = false }: Props) {
-  const [category, setCategory] = useState<EffectCategory | 'all'>('all');
-  const visible = useMemo(() => effectRegistry.filter((effect) => category === 'all' || effect.category === category), [category]);
+export function EffectsPanel({ selectedEffectId, onSelect, frameId, onFrame, onReset }: Props) {
+  const [category, setCategory] = useState<Anchor | 'all'>('all');
+  const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<'stickers' | 'frames'>('stickers');
+  const visible = effectRegistry.filter((effect) => {
+    if (effect.category === 'caption') return false;
+    const position = effect.anchor ?? (effect.id === 'face-sticker' ? 'head' : 'eyes');
+    return (
+      (category === 'all' || category === position) &&
+      (effect.name + ' ' + effect.id).toLowerCase().includes(query.trim().toLowerCase())
+    );
+  });
   return (
-    <section className="effects-panel" aria-labelledby="effects-panel-title">
-      <div className="effects-panel__heading">
-        <div><h2 id="effects-panel-title">Effects library</h2><p>Choose an effect to try it on your live preview.</p></div>
-        <button className="btn btn--secondary" onClick={onReset} disabled={!selectedEffectId}>Reset</button>
+    <section className="react-panel looks" aria-label="Effects library">
+      <div className="react-head">
+        <div className="look-tabs">
+          {(['stickers', 'frames'] as const).map((v) => (
+            <button key={v} aria-pressed={tab === v} onClick={() => setTab(v)}>
+              {v === 'stickers' ? 'Stickers' : 'Filters'}
+            </button>
+          ))}
+        </div>
+        <button className="text-link" disabled={!selectedEffectId && !frameId} onClick={onReset}>
+          Reset
+        </button>
       </div>
-      <div className="effects-panel__categories" role="group" aria-label="Filter effects by category">
-        {effectCategories.map((item) => <button key={item.id} className={category === item.id ? 'chip is-active' : 'chip'} onClick={() => setCategory(item.id)} aria-pressed={category === item.id}>{item.label}</button>)}
-      </div>
-      {disabled && <p className="effects-panel__hint">Start your camera to apply effects. Face-based effects need a visible face.</p>}
-      <div className="effects-panel__grid">
-        {visible.map((effect) => {
-          const selected = selectedEffectId === effect.id;
-          return <button key={effect.id} className={`effect-tile ${selected ? 'is-selected' : ''}`} onClick={() => onSelect(effect.id)} disabled={disabled} aria-pressed={selected}>
-            <span className="effect-tile__preview" aria-hidden="true">{effect.preview}</span>
-            <span className="effect-tile__copy"><strong>{effect.name}</strong><small>{effect.description}</small><em>{selected ? 'Selected' : 'Try effect'}</em></span>
-          </button>;
-        })}
-      </div>
+      {tab === 'stickers' ? (
+        <>
+          <label className="find">
+            <Search size={16} />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search stickers…"
+              aria-label="Search stickers"
+            />
+          </label>
+          <div className="look-tabs compact">
+            {groups.map(([k, title]) => (
+              <button key={k} onClick={() => setCategory(k)} aria-pressed={category === k}>
+                {title}
+              </button>
+            ))}
+          </div>
+          <div className="look-grid">
+            {visible.map((effect) => (
+              <button
+                key={effect.id}
+                aria-pressed={effect.id === selectedEffectId}
+                onClick={() => onSelect(effect.id === selectedEffectId ? null : effect.id)}
+              >
+                {effect.anchor ? (
+                  <img alt="" src={effect.preview} loading="lazy" />
+                ) : (
+                  <span aria-hidden="true">{effect.preview}</span>
+                )}
+                {effect.name}
+              </button>
+            ))}
+          </div>
+          {!visible.length && <p role="status">No matching stickers in this group.</p>}
+        </>
+      ) : (
+        <div className="look-grid">
+          {frameIds.map((id) => (
+            <button
+              key={id}
+              aria-pressed={id === frameId}
+              onClick={() => onFrame(id === frameId ? null : id)}
+            >
+              <span
+                className={'swatch swatch-' + id}
+                style={{ background: 'linear-gradient(130deg,' + frames[id][1] + ',' + frames[id][2] + ')' }}
+              />
+              {frames[id][0]}
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

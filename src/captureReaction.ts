@@ -13,11 +13,14 @@ export function drawReaction(ctx: CanvasRenderingContext2D, stage: HTMLElement, 
   const rect = box.getBoundingClientRect();
   const x = rect.left - bounds.left,
     y = rect.top - bounds.top;
-  const scale = Math.max(rect.width / w, rect.height / h);
+  const contain = getComputedStyle(source).objectFit === 'contain';
+  const scale = (contain ? Math.min : Math.max)(rect.width / w, rect.height / h);
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(x, y, rect.width, rect.height, 12);
   ctx.clip();
+  ctx.fillStyle = '#202325';
+  ctx.fillRect(x, y, rect.width, rect.height);
   ctx.drawImage(
     source,
     x + (rect.width - w * scale) / 2,

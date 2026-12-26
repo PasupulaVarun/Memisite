@@ -1,6 +1,14 @@
 import { drawReaction } from './src/captureReaction';
 import { containRect } from './overlayGeometry';
-import { getDeviceProfile } from './deviceProfile';
+// Use camera detail for the exported still even on narrow screens. Keep
+// temporary surfaces bounded and leave the preview's inference budget alone.
+export function captureScale(width: number, height: number, sourceWidth: number, sourceHeight: number) {
+  const target = Math.max(1, sourceWidth / width, sourceHeight / height);
+  return Math.min(target, 3, 1920 / Math.max(width, height), Math.sqrt(2_000_000 / (width * height)));
+}
+
+type ScenePainter = (ctx: CanvasRenderingContext2D, ratio: number) => void;
+export const capturePainters = new WeakMap<HTMLCanvasElement, ScenePainter>();
 
 export interface StudioCaptureSource {
   video: HTMLVideoElement;
@@ -21,7 +29,20 @@ export function drawStudioComposition(
 
   const frame = containRect(width, height, video.videoWidth, video.videoHeight);
   if (virtualBackground && virtualBackground.width > 0 && virtualBackground.height > 0) {
-    context.drawImage(virtualBackground, 0, 0, virtualBackground.width, virtualBackground.height, 0, 0, width, height);
+    const paint = capturePainters.get(virtualBackground);
+    if (paint) paint(context, context.getTransform().a);
+    else
+      context.drawImage(
+        virtualBackground,
+        0,
+        0,
+        virtualBackground.width,
+        virtualBackground.height,
+        0,
+        0,
+        width,
+        height,
+      );
   } else {
     context.save();
     // Match the mirrored selfie preview while retaining the video's full frame.
@@ -43,10 +64,14 @@ export async function createStudioCapture(source: StudioCaptureSource): Promise<
   if (!video.videoWidth || video.readyState < 2) {
     throw new Error('The camera frame is not ready yet. Wait for the live preview and try again.');
   }
-  const bounds = stage.getBoundingClientRect();
-  if (!bounds.width || !bounds.height) throw new Error('The studio preview is not visible. Return to the studio and try again.');
+  if (overlay && overlay.dataset.ready !== 'true') {
+    throw new Error('Effect not ready. Keep your face in view or remove the sticker or caption.');
+  }
+  const bounds = video.getBoundingClientRect();
+  if (!bounds.width || !bounds.height)
+    throw new Error('The studio preview is not visible. Return to the studio and try again.');
 
-  const pixelRatio = Math.min(getDeviceProfile().canvasPixelRatio, Math.max(1, window.devicePixelRatio || 1));
+  const pixelRatio = captureScale(bounds.width, bounds.height, video.videoWidth, video.videoHeight);
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bounds.width * pixelRatio);
   canvas.height = Math.round(bounds.height * pixelRatio);
@@ -55,6 +80,14 @@ export async function createStudioCapture(source: StudioCaptureSource): Promise<
 
   context.scale(pixelRatio, pixelRatio);
   const virtualBackground = stage.querySelector<HTMLCanvasElement>('.virtual-background__canvas');
+  if (
+    stage.dataset.scene &&
+    (!virtualBackground ||
+      virtualBackground.dataset.ready !== 'true' ||
+      virtualBackground.dataset.scene !== stage.dataset.scene)
+  ) {
+    throw new Error('Wait for the background or remove it before capturing.');
+  }
   drawStudioComposition(context, bounds.width, bounds.height, video, overlay, virtualBackground);
   drawReaction(context, stage, bounds);
 
@@ -94,31 +127,37 @@ export function chooseCaptureExportMode(canShareFiles: boolean): CaptureExportMo
   return canShareFiles ? 'share-sheet' : 'download-link';
 }
 
-/**
- * Prefer the native file share sheet on mobile browsers that support file
- * sharing (notably iOS Safari and Android Chrome). Other browsers use a
- * normal download link. A dismissed share sheet is not treated as an error.
- */
-export async function downloadCapture(blob: Blob, filename: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  if (typeof File !== 'undefined' && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-    const file = new File([blob], filename, { type: blob.type || 'image/png' });
-    let canShareFiles = false;
-    try {
-      canShareFiles = typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
-    } catch {
-      canShareFiles = false;
-    }
-    if (chooseCaptureExportMode(canShareFiles) === 'share-sheet') {
-      try {
-        await navigator.share({ files: [file], title: 'Memisite photo' });
-        return 'shared';
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
-        // A browser may expose share() but reject file sharing at runtime.
-      }
-    }
+export function canShareCapture(blob: Blob, filename: string) {
+  try {
+    return (
+      typeof File !== 'undefined' &&
+      typeof navigator !== 'undefined' &&
+      typeof navigator.share === 'function' &&
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [new File([blob], filename, { type: 'image/png' })] })
+    );
+  } catch {
+    return false;
   }
+}
 
+export async function shareCapture(blob: Blob, filename: string) {
+  if (chooseCaptureExportMode(canShareCapture(blob, filename)) !== 'share-sheet')
+    throw new Error('Sharing unavailable');
+  try {
+    await navigator.share({
+      files: [new File([blob], filename, { type: 'image/png' })],
+      title: 'Memisite photo',
+    });
+    return 'shared';
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
+    throw error;
+  }
+}
+
+// Save is always a direct PNG link, including on phones that support native sharing.
+export async function downloadCapture(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;

@@ -15,7 +15,6 @@ export function CaptionEditor({ settings, onChange, onApply, selected }: Props) 
       <div className="caption-editor__heading">
         <div>
           <h2 id="caption-editor-title">Custom caption</h2>
-          <p>Write your line and style it on the live camera preview.</p>
         </div>
         <span className="caption-editor__counter">{settings.text.length}/80</span>
       </div>
@@ -39,7 +38,11 @@ export function CaptionEditor({ settings, onChange, onApply, selected }: Props) 
             <button
               key={color.value}
               type="button"
-              className={settings.color === color.value ? 'caption-editor__swatch is-selected' : 'caption-editor__swatch'}
+              className={
+                settings.color === color.value
+                  ? 'caption-editor__swatch is-selected'
+                  : 'caption-editor__swatch'
+              }
               style={{ '--swatch-color': color.value } as CSSProperties}
               aria-label={color.label}
               aria-pressed={settings.color === color.value}
@@ -51,26 +54,49 @@ export function CaptionEditor({ settings, onChange, onApply, selected }: Props) 
 
       <label className="field">
         <span className="field__label">Font style</span>
-        <select className="field__input" value={settings.font} onChange={(event) => onChange({ font: event.target.value as CaptionFont })}>
-          {captionFonts.map((font) => <option key={font} value={font}>{font}</option>)}
+        <select
+          className="field__input"
+          value={settings.font}
+          onChange={(event) => onChange({ font: event.target.value as CaptionFont })}
+        >
+          {captionFonts.map((font) => (
+            <option key={font} value={font}>
+              {font}
+            </option>
+          ))}
         </select>
       </label>
 
       <label className="field">
         <span className="field__label">Placement</span>
-        <select className="field__input" value={settings.placement} onChange={(event) => onChange({ placement: event.target.value as CaptionPlacement })}>
-          {captionPlacements.map((placement) => <option key={placement.value} value={placement.value}>{placement.label}</option>)}
+        <select
+          className="field__input"
+          value={settings.placement}
+          onChange={(event) => onChange({ placement: event.target.value as CaptionPlacement })}
+        >
+          {captionPlacements.map((placement) => (
+            <option key={placement.value} value={placement.value}>
+              {placement.label}
+            </option>
+          ))}
         </select>
       </label>
 
       <div className="caption-editor__sample" aria-label="Caption style sample">
-        <span style={{ color: settings.color, fontFamily: settings.font }}>{settings.text.trim() || 'YOUR CAPTION'}</span>
+        <span style={{ color: settings.color, fontFamily: settings.font }}>
+          {settings.text.trim() || 'YOUR CAPTION'}
+        </span>
       </div>
 
-      <button className="btn btn--primary caption-editor__apply" type="button" onClick={onApply} disabled={!settings.text.trim()}>
-        {selected ? 'Caption applied' : 'Apply to live preview'}
+      <button
+        className="btn btn--primary caption-editor__apply"
+        type="button"
+        onClick={onApply}
+        disabled={!selected && !settings.text.trim()}
+      >
+        {selected ? 'Remove caption' : 'Apply caption'}
       </button>
-      <p className="caption-editor__note">The caption follows your face when placed above or below it. Frame placements stay fixed. Start the camera to see the live result.</p>
+      <p className="caption-editor__note">Top and bottom stay fixed. Face placements follow you.</p>
     </section>
   );
 }

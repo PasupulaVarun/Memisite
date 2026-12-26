@@ -8,6 +8,7 @@ export interface SegmentationMask {
   height: number;
   /** One byte per pixel; 0 is background and non-zero is person. */
   data: Uint8Array;
+  alpha?: Uint8ClampedArray;
   timestampMs: number;
 }
 
@@ -24,15 +25,15 @@ export async function createPersonSegmenter(): Promise<PersonSegmenter> {
     segmenter = await ImageSegmenter.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: MODEL_PATH, delegate: preferCpu() ? 'CPU' : 'GPU' },
       runningMode: 'VIDEO',
-      outputCategoryMask: true,
-      outputConfidenceMasks: false,
+      outputCategoryMask: false,
+      outputConfidenceMasks: true,
     });
   } catch {
     segmenter = await ImageSegmenter.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: MODEL_PATH, delegate: 'CPU' },
       runningMode: 'VIDEO',
-      outputCategoryMask: true,
-      outputConfidenceMasks: false,
+      outputCategoryMask: false,
+      outputConfidenceMasks: true,
     });
   }
 
@@ -59,17 +60,25 @@ export async function createPersonSegmenter(): Promise<PersonSegmenter> {
       const safeTimestamp = timestampMs > lastTimestamp ? timestampMs : lastTimestamp + 1;
       lastTimestamp = safeTimestamp;
       const result = segmenter.segmentForVideo(input, safeTimestamp);
-      const mask = result.categoryMask;
-      if (!mask) return null;
       try {
+        const mask = result.confidenceMasks?.[0];
+        if (!mask) return null;
+        const probability = mask.getAsFloat32Array();
+        // Preserve hair and soften uncertain boundaries without blurring the face.
+        const alpha = new Uint8ClampedArray(probability.length);
+        for (let i = 0; i < alpha.length; i++) {
+          const t = Math.min(1, Math.max(0, (probability[i] - 0.32) / 0.45));
+          alpha[i] = 255 * t * t * (3 - 2 * t);
+        }
         return {
           width: mask.width,
           height: mask.height,
-          data: new Uint8Array(mask.getAsUint8Array()),
+          data: new Uint8Array(alpha.buffer),
+          alpha,
           timestampMs: safeTimestamp,
         };
       } finally {
-        mask.close();
+        result.close();
       }
     },
     close() {

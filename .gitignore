@@ -6,3 +6,4 @@ public/mediapipe/
 .DS_Store
 *.tsbuildinfo
 .vercel/
+public/stickers/

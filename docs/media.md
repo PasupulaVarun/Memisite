@@ -26,3 +26,12 @@ These clips were shortened, leveled, faded and encoded as mono MP3. Reaction aud
 | Dramatic boom | [tcpp](https://commons.wikimedia.org/wiki/File:Explosion_10.ogg) | Public domain |
 
 The application uses Lucide icons and self-hosted Bricolage Grotesque and DM Sans fonts via Fontsource.
+
+
+## Stickers and scenes
+
+The sticker artwork comes from [Google Noto Emoji](https://github.com/googlefonts/noto-emoji), copyright Google Inc. The installation script extracts selected SVG bodies from the pinned Iconify Noto package and adds a viewBox and dimensions. The [Apache 2.0 license](../public/noto-license.txt) is distributed with the site.
+
+The background photographs are sourced from [Unsplash](https://unsplash.com/license). See the exact photo sources under `/scenes/` in [the route list](../vercel.json). The site uses a center crop for the preview and saved composition. The remaining scenes are locally rendered gradients and a camera blur.
+
+The face landmark and [hand gesture models](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer/web_js) run locally. Model requests use static files on the site. The app does not need camera input to browse the media catalog.

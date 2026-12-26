@@ -50,13 +50,44 @@ test('rename and delete affect only the selected id', () => {
 });
 
 test('import parser accepts only versioned Memisite exports', () => {
-  assert.deepEqual(parseStudioCreationExport(JSON.stringify({ format: 'memisite-creation', version: 1, creation: sample })), sample);
-  assert.equal(parseStudioCreationExport(JSON.stringify({ format: 'other', version: 1, creation: sample })), null);
+  assert.deepEqual(
+    parseStudioCreationExport(JSON.stringify({ format: 'memisite-creation', version: 1, creation: sample })),
+    sample,
+  );
+  assert.equal(
+    parseStudioCreationExport(JSON.stringify({ format: 'other', version: 1, creation: sample })),
+    null,
+  );
 });
 
 test('invalid effect ids and unsupported gesture mappings are rejected', () => {
   const invalid = { ...sample, snapshot: { ...sample.snapshot, selectedEffectId: 'script-injection' } };
   assert.deepEqual(parseStudioCreations(JSON.stringify([invalid])), []);
-  const invalidMapping = { ...sample, snapshot: { ...sample.snapshot, gestureMappings: [{ gesture: 'unknown', effectId: 'face-sticker', enabled: true }] } };
+  const invalidMapping = {
+    ...sample,
+    snapshot: {
+      ...sample.snapshot,
+      gestureMappings: [{ gesture: 'unknown', effectId: 'face-sticker', enabled: true }],
+    },
+  };
   assert.deepEqual(parseStudioCreations(JSON.stringify([invalidMapping])), []);
+});
+
+test('older reaction assignments survive the four new cues and new layered setups round trip', async () => {
+  const { defaultPicks } = await import('../src/catalog');
+  const { point, fist, down, love, ...legacy } = defaultPicks;
+  const snapshot = { ...sample.snapshot, reactions: { auto: false, choices: { ...legacy, smile: '1bip' } } };
+  const [upgraded] = parseStudioCreations(JSON.stringify([{ ...sample, snapshot }]));
+  assert.deepEqual(upgraded.snapshot.reactions?.choices, { ...defaultPicks, smile: '1bip' });
+  const layers = {
+    ...upgraded.snapshot,
+    frameId: 'scan',
+    captionEnabled: true,
+    selectedEffectId: 'noto-crown',
+    virtualBackgroundStyle: 'neon-alley',
+  };
+  const parse = (data: unknown) => parseStudioCreations(JSON.stringify([{ ...sample, snapshot: data }]));
+  assert.deepEqual(parse(layers)[0].snapshot, layers);
+  assert.deepEqual(parse({ ...layers, frameId: 'not-a-frame' }), []);
+  assert.deepEqual(parse({ ...layers, virtualBackgroundStyle: 'https://example.org' }), []);
 });

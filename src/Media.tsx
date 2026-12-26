@@ -74,6 +74,11 @@ export function Media({ item, motion, eager = false }: { item: Meme; motion: boo
             crossOrigin="anonymous"
             src={item.poster}
             alt=""
+            onLoad={(event) => {
+              const im = event.currentTarget;
+              const ratio = im.naturalWidth / im.naturalHeight;
+              im.classList.toggle('full-template', ratio < 0.86 || ratio > 1.62);
+            }}
             decoding="async"
             loading={eager ? 'eager' : 'lazy'}
             onError={() => setBlocked(true)}
@@ -131,7 +136,15 @@ export function Favorite({ item, saved, toggle }: { item: Meme; saved: boolean; 
   );
 }
 
-export function Dialog({ children, close, label }: { children: ReactNode; close: () => void; label: string }) {
+export function Dialog({
+  children,
+  close,
+  label,
+}: {
+  children: ReactNode;
+  close: () => void;
+  label: string;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!;

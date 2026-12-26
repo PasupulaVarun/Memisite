@@ -73,3 +73,11 @@ test('composites the virtual background before the active effects overlay', () =
 
   assert.deepEqual(calls, [background, overlay]);
 });
+
+test('mobile export retains original camera detail within the still canvas budget', async () => {
+  const { captureScale } = await import('../captureImage');
+  assert.equal(captureScale(320, 240, 640, 480), 2);
+  const ratio = captureScale(1024, 1024, 4096, 4096);
+  assert.ok(ratio * 1024 <= 1920);
+  assert.ok(ratio ** 2 * 1024 ** 2 <= 2_000_001);
+});

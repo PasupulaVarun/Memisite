@@ -1,5 +1,7 @@
-import { cueIds, type Cue } from './reactionEngine';
-import { byId } from './src/catalog';
+import { sceneById } from './src/backgrounds';
+import { frameIds, type FrameId } from './src/effects/frames';
+import { cueIds, addedCues, type Cue } from './reactionEngine';
+import { byId, defaultPicks } from './src/catalog';
 import { effectRegistry } from './effectRegistry';
 import type { CaptionSettings } from './captionConfig';
 import type { GestureConfig, GestureMapping } from './gestureEngine';
@@ -12,7 +14,9 @@ export interface StudioCreationSnapshot {
   gestureConfig: GestureConfig;
   gestureMappings: GestureMapping[];
   virtualBackgroundEnabled: boolean;
-  virtualBackgroundStyle: 'blur' | 'studio';
+  virtualBackgroundStyle: string;
+  frameId?: FrameId | null;
+  captionEnabled?: boolean;
 }
 
 export interface StudioCreation {
@@ -41,10 +45,17 @@ function isSnapshot(value: unknown): value is StudioCreationSnapshot {
     const choices = options.choices;
     if (
       !isRecord(choices) ||
-      !cueIds.every((k) => typeof choices[k] === 'string' && byId.has(choices[k] as string))
+      !cueIds.every(
+        (k) =>
+          (addedCues.includes(k) && choices[k] === undefined) ||
+          (typeof choices[k] === 'string' && byId.has(choices[k] as string)),
+      )
     )
       return false;
-    if (options.activeId !== undefined && (typeof options.activeId !== 'string' || !byId.has(options.activeId)))
+    if (
+      options.activeId !== undefined &&
+      (typeof options.activeId !== 'string' || !byId.has(options.activeId))
+    )
       return false;
   }
   const caption = value.captionSettings;
@@ -87,7 +98,10 @@ function isSnapshot(value: unknown): value is StudioCreationSnapshot {
         typeof item.enabled === 'boolean',
     ) &&
     typeof value.virtualBackgroundEnabled === 'boolean' &&
-    (value.virtualBackgroundStyle === 'blur' || value.virtualBackgroundStyle === 'studio')
+    typeof value.virtualBackgroundStyle === 'string' &&
+    sceneById.has(value.virtualBackgroundStyle) &&
+    (value.frameId == null || frameIds.includes(value.frameId as FrameId)) &&
+    (value.captionEnabled === undefined || typeof value.captionEnabled === 'boolean')
   );
 }
 
@@ -112,7 +126,12 @@ export function parseStudioCreations(raw: string | null): StudioCreation[] {
           Number.isFinite(item.updatedAt) &&
           isSnapshot(item.snapshot),
       )
-      .slice(0, 30);
+      .slice(0, 30)
+      .map((item) => {
+        const r = item.snapshot.reactions;
+        if (r) r.choices = { ...defaultPicks, ...r.choices };
+        return item;
+      });
   } catch {
     return [];
   }

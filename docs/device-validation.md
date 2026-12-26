@@ -49,16 +49,16 @@ Run these checks on each device/browser row and record the OS and browser versio
 
 ### Models, face detection and effects
 
-6. Enable Debug landmarks. Confirm face and hand models load. Temporarily block the model asset requests in browser developer tools and reload; confirm a readable model-load error and retry/continue behavior, not an uncaught error.
+6. Go to More → Device Check → Tracking details and enable Debug landmarks. Confirm face and hand models load. Temporarily block the model asset requests in browser developer tools and reload; confirm a readable model-load error and retry/continue behavior, not an uncaught error.
 7. Keep your face outside the frame. Confirm the UI reports no face after the detection grace period and no stale effect remains visible. Return to the frame and confirm tracking resumes.
-8. Switch rapidly between Main character, Comic glasses and Meme caption, then Reset. Confirm only the selected effect is visible and the previous canvas/render loop is cleaned up.
+8. Switch between Main character, Comic glasses and a crown. Add a filter and a caption. Confirm that replacing a sticker preserves other layers. Reset clears the sticker and filter. Remove the caption separately.
 9. Enable gesture triggers. Hold a supported gesture: it should fire once, show cooldown, and not fire repeatedly while held. Release it for the configured release window, wait out cooldown, then repeat and confirm it fires once again.
 
 ### Segmentation and capture
 
-10. Enable Virtual background, test both blur and studio styles, then disable it. Confirm the original camera frame is restored. If the segmentation model is blocked or its mask stops updating, confirm the app falls back to the original camera background.
+10. Choose a photo, a gradient and soft blur. Block a photo request and check that saving a missing or stale scene is prevented. Remove the scene. Confirm the original camera frame is restored. If the segmentation model is blocked or its mask stops updating, confirm the app falls back to the original camera background.
 11. Capture with no effect, with each effect, and with virtual background plus an effect. Compare the review image to the stage; verify mirroring, crop, background and overlay order.
-12. Download/share the image. Dismiss the native share sheet and retry. Simulate a download failure if possible; confirm the error is readable and the review image remains available.
+12. Verify that review stops the stream. Use Download PNG and check the file. If Share is present, dismiss the native file sheet, verify the image remains, and retry. Confirm that Retake restarts the camera and Back to Studio leaves it stopped. Simulate a download failure if possible; confirm the error is readable and the review image remains available.
 
 ### Responsive layout, accessibility and console
 
