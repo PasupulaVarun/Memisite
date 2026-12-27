@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ArrowRight, CirclePlay, Pin, Search, Sparkles, Volume2, X } from 'lucide-react';
-import { byId, defaultPicks, findMemes, sounds, type Meme } from './catalog';
+import { catalog, byId, defaultPicks, findMemes, sounds, type Meme } from './catalog';
 import { cues, cueIds, type Cue } from '../reactionEngine';
 import { Credit, Media } from './Media';
+import { CommunityTools } from './Community';
 import type { Settings } from './Site';
 
 export type Choices = Record<Cue, string>;
@@ -17,6 +18,7 @@ interface PanelProps {
   onPick: (item: Meme, cue?: Cue) => void;
   onReset: () => void;
   onClear: () => void;
+  coach: React.ReactNode;
 }
 
 export function ReactionPanel({
@@ -28,6 +30,7 @@ export function ReactionPanel({
   onPick,
   onReset,
   onClear,
+  coach,
 }: PanelProps) {
   return (
     <section className="react-panel">
@@ -66,9 +69,10 @@ export function ReactionPanel({
           </button>
         </div>
       )}
+      {coach}
       <div className="react-list">
         {cueIds.map((key) => {
-          const item = byId.get(choices[key])!;
+          const item = byId.get(choices[key]) ?? byId.get(defaultPicks[key])!;
           return (
             <button
               key={key}
@@ -98,11 +102,16 @@ export function Picker({ settings, current, onPick }: Pick<PanelProps, 'settings
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(18);
   const [onlySaved, setOnlySaved] = useState(false);
-  const matches = findMemes(search, 'All', onlySaved ? settings.saved : undefined);
+  const [community,setCommunity]=useState(false);
+  const feed=settings.community;
+  const source=community?feed.items:onlySaved?[...catalog,...feed.items]:catalog;
+  const matches = findMemes(search, 'All', onlySaved ? settings.saved : undefined,source);
   return (
     <section className="react-panel">
       <h2>Choose a reaction</h2>
       <p>Pick a meme to assign it to a pose.</p>
+      <CommunityTools feed={feed} community={community} useMeme={item=>onPick(item,item.cue)}
+        toggle={enabled=>{setCommunity(enabled);setOnlySaved(false);setSearch('');setLimit(18);}}/>
       <label className="find">
         <Search size={16} />
         <input
@@ -143,7 +152,7 @@ export function Picker({ settings, current, onPick }: Pick<PanelProps, 'settings
           Show more
         </button>
       )}
-      {!matches.length && (
+      {!matches.length && (!community || feed.items.length>0) && (
         <p>{onlySaved ? 'No matching favorites. Try showing all reactions.' : 'Try another search.'}</p>
       )}
     </section>

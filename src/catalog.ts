@@ -279,9 +279,12 @@ export const defaultPicks: Record<Cue, string> = {
   point: '1tkjq9',
   love: '8d317n',
 };
-export function findMemes(query: string, type: Format | 'All', saved?: Set<string>) {
+export function isShared(id: unknown): id is string {
+  return typeof id === 'string' && /^shared-[a-f0-9]{32}$/.test(id);
+}
+export function findMemes(query: string, type: Format | 'All', saved?: Set<string>, source: Meme[] = catalog) {
   const words = query.trim().toLowerCase().split(/\s+/);
-  return catalog.filter((item) => {
+  return source.filter((item) => {
     if (saved && !saved.has(item.id)) return false;
     if (type !== 'All' && type !== item.type) return false;
     const keywords = [item.name, cues[item.cue], item.tags, item.type].join(' ').toLowerCase();

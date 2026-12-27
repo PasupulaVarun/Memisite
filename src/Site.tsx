@@ -11,9 +11,10 @@ import {
   Smile,
   Sparkles,
 } from 'lucide-react';
-import { byId, type Meme, type Sound, sounds } from './catalog';
+import { byId, isShared, type Meme, type Sound, sounds } from './catalog';
 import { AudioCredit, Dialog, MotionButton } from './Media';
 import { enableSound, playSound, stopSound } from './sound';
+import { useCommunity, type Feed } from './community';
 import { Gallery } from './Gallery';
 
 const Studio = lazy(() => import('./App'));
@@ -26,13 +27,14 @@ const favoriteKey = 'memisite:reactions:v1';
 function getSaved(): Set<string> {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(favoriteKey) || '[]');
-    if (Array.isArray(data)) return new Set(data.filter((id) => byId.has(id)));
+    if (Array.isArray(data)) return new Set(data.filter((id) => byId.has(id) || isShared(id)));
   } catch {
     /* Storage is optional */
   }
   return new Set();
 }
 export interface Settings {
+  community: Feed;
   motion: boolean;
   sound: boolean;
   saved: Set<string>;
@@ -49,7 +51,9 @@ export default function Site() {
   const [sound, setSound] = useState(false);
   const [saved, setSaved] = useState(getSaved);
   const [toast, setToast] = useState('');
-  const [selected, setSelected] = useState(() => byId.get(location.hash.split('/')[1]));
+  const community = useCommunity(page);
+  const [selectedId, setSelectedId] = useState(() => location.hash.split('/')[1]);
+  const selected = byId.get(selectedId);
   const hide = () => {
     setMenu(false);
     setInfo(null);
@@ -57,7 +61,7 @@ export default function Site() {
   useEffect(() => {
     function navigate() {
       setPage(getPage());
-      setSelected(byId.get(location.hash.split('/')[1]));
+      setSelectedId(location.hash.split('/')[1]);
       hide();
       stopSound();
       window.scrollTo(0, 0);
@@ -102,6 +106,7 @@ export default function Site() {
     setSound(!sound);
   };
   const settings: Settings = {
+    community,
     sound,
     motion,
     saved,
@@ -175,7 +180,12 @@ export default function Site() {
             </p>
           }
         >
-          <Studio key={selected?.id} settings={settings} initial={selected} />
+          {isShared(selectedId) && !selected ? (
+            <main className="waiting" id="main">
+              {community.status==='loading' ? 'Loading shared meme…' :
+                <>This upload is unavailable. <a href="#studio">Open Studio</a> · <a href="#library">Browse memes</a></>}
+            </main>
+          ) : <Studio key={selected?.id} settings={settings} initial={selected} />}
         </Suspense>
       ) : (
         <Gallery
@@ -237,8 +247,14 @@ export default function Site() {
               <h2>Privacy &amp; credits</h2>
               <p>
                 Your camera starts only when you press Start camera. Face and hand tracking runs on this
-                device. We never ask for your microphone or send your camera feed, landmarks or photos to a
-                server.
+                device. Camera frames and tracking data stay in your browser. Correct match saves
+                movement scores on this device. Use Forget examples to clear them.
+              </p>
+              <p>
+                Publish to community shares the file you choose, its title and pose with everyone.
+                We process the file on the server and save a re-encoded copy without audio. Keep
+                this browser’s site data to remove posts. Reports and upload limits use network identifiers
+                stored as keyed hashes. Other people can save copies of public posts.
               </p>
               <p>
                 Reviewing a photo, leaving Studio or hiding this tab stops the camera. Photos stay in memory

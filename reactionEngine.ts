@@ -124,9 +124,10 @@ export class ReactionEngine {
   private mismatch: { cue: Cue | null; at: number } | null = null;
   private releasedAt: number | null = null;
 
-  observe(frame: TrackingResult) {
+  observe(frame: TrackingResult, refine?: (cue: Cue | null) => Cue | null) {
     const hold = frame.timestampMs - this.seenAt <= MAX_SAMPLE_GAP ? this.candidate : null;
-    return this.update(readCue(frame, hold), frame.timestampMs);
+    const cue = readCue(frame, hold);
+    return this.update(refine ? refine(cue) : cue, frame.timestampMs);
   }
 
   update(cue: Cue | null, time: number): Cue | null {

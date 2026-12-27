@@ -28,10 +28,12 @@ import { DeviceCheck } from './components/DeviceCheck';
 
 import { Camera, CameraOff, ScanFace, ShieldCheck, SlidersHorizontal, VideoOff } from 'lucide-react';
 import { initialChoices, Picker, ReactionOverlay, ReactionPanel, visualFor } from './Reactions';
-import { byId, type Meme } from './catalog';
+import { byId, defaultPicks, type Meme } from './catalog';
 import { type Cue, cues, ReactionEngine } from '../reactionEngine';
 import type { Settings } from './Site';
 import { Media } from './Media';
+import { PoseCoach } from './PoseCoach';
+import { describePose, personalize, readExamples } from '../poseLearning';
 import { stopSound } from './sound';
 
 const workspaceCopy: Record<StudioTab, { title: string }> = {
@@ -50,6 +52,8 @@ export default function App({ settings, initial }: { settings: Settings; initial
   const [choices, setChoices] = useState(() => initialChoices(initial));
   const [current, setCurrent] = useState<Meme | undefined>(initial);
   const [detected, setDetected] = useState<Cue | null>(null);
+  const [examples, setExamples] = useState(readExamples);
+  const triggered = useRef<number[] | null>(null);
   const detector = useRef(new ReactionEngine());
   const [capturing, setCapturing] = useState(false);
   const panel = useRef<HTMLElement>(null);
@@ -119,15 +123,20 @@ export default function App({ settings, initial }: { settings: Settings; initial
   useEffect(() => {
     detector.current = new ReactionEngine();
     if (!isReady || isReviewingCapture) stopSound();
-    if (!isReady) setDetected(null);
+    triggered.current = null;
+    setDetected(null);
   }, [isReady, auto, isReviewingCapture]);
   const vision = useVisionTracking({
     enabled: trackingEnabled,
     videoRef,
     onFrame: (frame) => {
       if (!auto || capturing || document.querySelector('dialog[open]')) return;
-      const cue = detector.current.observe(frame);
-      if (cue) show(byId.get(choices[cue])!, cue);
+      const values = describePose(frame);
+      const cue = detector.current.observe(frame, baseline => personalize(values, baseline, examples));
+      if (cue) {
+        triggered.current = values;
+        show(byId.get(choices[cue]) ?? byId.get(defaultPicks[cue])!, cue);
+      }
     },
   });
   const segmentation = usePersonSegmentation(
@@ -484,6 +493,24 @@ export default function App({ settings, initial }: { settings: Settings; initial
               onAuto={setAuto}
               onPick={pick}
               onClear={clear}
+              coach={<PoseCoach
+                active={auto && trackingEnabled && vision.status === 'tracking-ready'}
+                last={triggered.current ? detected : null}
+                examples={examples}
+                sample={useLast => {
+                  if (useLast) return triggered.current;
+                  const frame = vision.latest.current;
+                  return frame && performance.now() - frame.receivedAt < 400 ? describePose(frame.result) : null;
+                }}
+                update={(rows, correction) => {
+                  setExamples(rows);
+                  triggered.current = null;
+                  detector.current = new ReactionEngine();
+                  if (correction && correction !== 'none') {
+                    show(byId.get(choices[correction]) ?? byId.get(defaultPicks[correction])!, null);
+                  } else clear();
+                }}
+              />}
               onReset={restore}
             />
           )}
@@ -674,6 +701,8 @@ export default function App({ settings, initial }: { settings: Settings; initial
                 setGestureMappings(snapshot.gestureMappings);
                 setVirtualBackgroundEnabled(snapshot.virtualBackgroundEnabled);
                 setVirtualBackgroundStyle(snapshot.virtualBackgroundStyle);
+                detector.current = new ReactionEngine();
+                triggered.current = null;
                 const saved = snapshot.reactions;
                 setAuto(saved?.auto ?? true);
                 setCurrent(saved?.activeId ? byId.get(saved.activeId) : undefined);

@@ -91,3 +91,15 @@ test('older reaction assignments survive the four new cues and new layered setup
   assert.deepEqual(parse({ ...layers, frameId: 'not-a-frame' }), []);
   assert.deepEqual(parse({ ...layers, virtualBackgroundStyle: 'https://example.org' }), []);
 });
+
+test('shared reaction IDs survive initial setup loading before the community request resolves',async()=>{
+  const {defaultPicks}=await import('../src/catalog');
+  const id='shared-'+'b'.repeat(32);
+  const reactions={auto:true,activeId:id,choices:{...defaultPicks,peace:id}};
+  const saved={...sample,snapshot:{...sample.snapshot,reactions}};
+  assert.deepEqual(parseStudioCreations(JSON.stringify([saved])),[saved]);
+  for(const unsafe of ['shared-abc','shared-../../other','https://example.invalid']){
+    reactions.activeId=unsafe;
+    assert.deepEqual(parseStudioCreations(JSON.stringify([saved])),[]);
+  }
+});

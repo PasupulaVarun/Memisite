@@ -1,7 +1,7 @@
 import { sceneById } from './src/backgrounds';
 import { frameIds, type FrameId } from './src/effects/frames';
 import { cueIds, addedCues, type Cue } from './reactionEngine';
-import { byId, defaultPicks } from './src/catalog';
+import { byId, defaultPicks, isShared } from './src/catalog';
 import { effectRegistry } from './effectRegistry';
 import type { CaptionSettings } from './captionConfig';
 import type { GestureConfig, GestureMapping } from './gestureEngine';
@@ -48,13 +48,13 @@ function isSnapshot(value: unknown): value is StudioCreationSnapshot {
       !cueIds.every(
         (k) =>
           (addedCues.includes(k) && choices[k] === undefined) ||
-          (typeof choices[k] === 'string' && byId.has(choices[k] as string)),
+          (typeof choices[k] === 'string' && (byId.has(choices[k] as string) || isShared(choices[k]))),
       )
     )
       return false;
     if (
       options.activeId !== undefined &&
-      (typeof options.activeId !== 'string' || !byId.has(options.activeId))
+      (typeof options.activeId !== 'string' || (!byId.has(options.activeId) && !isShared(options.activeId)))
     )
       return false;
   }

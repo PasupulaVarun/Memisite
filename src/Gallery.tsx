@@ -15,9 +15,10 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { byId, featuredMemes, findMemes, sounds, type Meme, type Format } from './catalog';
+import { catalog, byId, featuredMemes, findMemes, sounds, type Meme, type Format } from './catalog';
 import { cues } from '../reactionEngine';
 import { AudioCredit, Credit, Dialog, Favorite, Media, MotionButton } from './Media';
+import { CommunityTools, PostAction } from './Community';
 import type { Settings } from './Site';
 
 const filters: [Format | 'All', string, LucideIcon][] = [
@@ -140,6 +141,7 @@ function Hero({
 }
 
 export function Gallery({ page, settings, help, toggleMotion }: Props) {
+  const [community, setCommunity] = useState(false);
   const [query, setQuery] = useState('');
   const [type, setType] = useState<Format | 'All'>('All');
   const [limit, setLimit] = useState(15);
@@ -148,7 +150,9 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
   const home = page === 'home';
   const favorites = page === 'favorites';
   const featured = home && !query && type === 'All';
-  const results = findMemes(query, type, favorites ? saved : undefined);
+  const feed = settings.community;
+  const source = community ? feed.items : favorites ? [...catalog,...feed.items] : catalog;
+  const results = findMemes(query, type, favorites ? saved : undefined,source);
   const filtered = featured ? featuredMemes : results.slice(0, limit);
   const HeaderIcon = favorites ? Heart : featured ? Flame : LayoutGrid;
   const show = (item: Meme) => {
@@ -180,6 +184,8 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
             )}
           </div>
         </div>
+        {page === 'library' && <CommunityTools feed={feed} community={community}
+          toggle={enabled=>{setCommunity(enabled);reset();}} useMeme={useMeme}/>}
         <div className="library-tools">
           <div className="formats" role="group" aria-label="Media type">
             {filters.map(([value, label, Icon]) => (
@@ -258,7 +264,7 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
             </article>
           ))}
         </div>
-        {results.length === 0 && (
+        {results.length === 0 && (!community || feed.items.length > 0) && (
           <div className="empty" role="status">
             {favorites && !saved.size ? (
               <>
@@ -314,6 +320,8 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
                 {sounds[selected.sound][0]}
               </button>
             </div>
+            {selected.credit === 'Community' && <PostAction item={selected} feed={feed}
+              done={()=>{if(saved.has(selected.id))toggleSaved(selected);inspect(null);}}/>}
             {selected.type !== 'Sound' && (
               <small>
                 Sound by <AudioCredit item={selected} />

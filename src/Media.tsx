@@ -4,7 +4,7 @@ import { type Meme, sounds } from './catalog';
 import { stopSound } from './sound';
 
 export function Credit({ item }: { item: Meme }) {
-  if (item.credit === 'Memisite') return <span>Memisite</span>;
+  if (item.credit === 'Memisite' || item.credit === 'Community') return <span>{item.credit}</span>;
   if (!item.commons)
     return (
       <a href="https://imgflip.com/" target="_blank" rel="noreferrer">
@@ -164,7 +164,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      onCancel={close}
+      onCancel={(event)=>{event.preventDefault();close();}}
       aria-label={label}
       onClick={(e) => {
         if (e.target === ref.current) close();

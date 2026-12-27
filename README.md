@@ -12,6 +12,14 @@ Memisite pairs visible face movements and hand poses with images, silent loops a
 4. Combine a sticker, a frame filter, a caption and a background. **More** contains Gesture Lab, My Creations and Device Check. Saved setups stay on the device.
 5. Capture a photo. Review stops the camera. **Download PNG** saves a still image without audio. **Share** opens the native file sheet on supported devices. **Retake** requests the camera again.
 
+## Personal learning and community uploads
+
+- In Studio, start the camera with **Auto reactions** enabled. Choose **Correct match** to label the movement that produced the last reaction, even if you have moved since. Choose **No reaction** to suppress an unwanted trigger. Use **Teach current pose** for a movement the app missed. **Undo** reverses the latest example and **Forget examples** clears all of them.
+- The classifier in `poseLearning.ts` learns from explicit labels. It compares expression scores, head angles, pose scores and finger extension using five distance-weighted nearest neighbors. Unfamiliar or ambiguous examples fall back to the existing pose rules. Stable-frame checks and cooldowns apply to both. Up to eight examples per label stay on the device.
+- [Meme Matcher](https://github.com/kristelTech/make_me_a_meme) informed the use of weighted face and hand features. Memisite keeps the existing browser-based MediaPipe pipeline and learns a personal mapping on top of it.
+- In **Meme library** or **Studio → Memes**, choose **Upload meme**. Pick a file, add a title and pose, review the public-sharing notice and publish. **Community** shows other people's posts. Use a shared card in Studio, favorite it or report it from its preview. The publishing browser can delete its uploads.
+- The service re-encodes still images as JPEGs and motion as silent MP4s up to eight seconds. Browsers can select files up to 64 MB. Files over 4 MB require local compression and a compatible browser codec. See [setup](docs/setup.md) for quotas and local testing.
+
 ## Development
 
 Use Node 22.12+ with npm and a modern browser. Camera access requires HTTPS or localhost.
@@ -37,7 +45,7 @@ Installation generates the local graphics, prepares WASM and downloads three mod
 
 ## Media and privacy
 
-See [media credits](docs/media.md) and the [privacy notice](docs/privacy.md). Models and camera processing run locally in the browser. Loading templates still needs network access. Memisite has no account system, tracking backend or photo upload API.
+See [media credits](docs/media.md) and the [privacy notice](docs/privacy.md). Models and camera processing run locally in the browser. Loading templates still needs network access. Only a file chosen and explicitly published through the upload form goes to the community API. Camera frames and personal learning data stay on the device.
 
 ## Release
 

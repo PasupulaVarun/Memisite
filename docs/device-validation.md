@@ -39,6 +39,12 @@ No physical device/browser combination is marked as verified yet.
 
 Run these checks on each device/browser row and record the OS and browser versions.
 
+### Personal learning and community
+
+- Hold a pose and choose Correct match. Change the label. Repeat the same pose after a reload, try an unrelated movement, then test No reaction, Undo, and Forget examples. Confirm the browser returns to the original match and the storage key is cleared.
+- With two separate browser profiles, publish a permitted image, GIF and video in a test deployment. Check that the second profile can view a poster, play a muted loop, add a favorite, use the correct cue and reopen a shared Studio URL. Check reporting and removal from the publishing profile.
+- Test file rejection, unavailable storage, the consent control, device-specific codecs and cancellation. Confirm saved Studio setups containing a missing shared post still open.
+
 ### Expanded Studio library
 
 - Search for `telugu`, `campus` and `animals`. Try a video such as Friday Deploy with motion both on and off. Check the text at the edges in the gallery, live overlay and PNG.

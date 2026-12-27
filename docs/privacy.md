@@ -1,11 +1,24 @@
 # Memisite privacy notice
 
-**Start camera** requests video access. No microphone permission is requested. Face positions, expression scores, hand landmarks and background masks are processed locally in browser memory. Memisite does not send your camera feed, photos or landmark coordinates to a server. Its pose rules identify visible movements only.
+**Start camera** requests video access. No microphone permission is requested. Face positions, expression scores, hand landmarks and background masks are processed locally in browser memory. The live camera feed, Studio photo captures and landmark coordinates stay on the device. Its pose rules identify visible movements only.
 
 Opening photo review, pressing **Stop camera**, leaving Studio, hiding the tab or closing the page releases camera tracks. If you deny permission, you can still browse the library and tap reaction rows. Change your browser's site permission to try the camera again.
 
-**Capture photo** creates a PNG in memory. Review it before downloading or sharing. Downloads and shares go to the destination you choose. Leaving Studio discards the in-memory capture. There is no cloud gallery.
+**Capture photo** creates a PNG in memory. Review it before downloading or sharing. Downloads and shares go to the destination you choose. Leaving Studio discards the in-memory capture. Studio never automatically publishes your photos.
 
 Favorites, gesture presets, saved studio setups including captions, and device check results use local browser storage. Clearing site data removes these settings. Exported setups are JSON files, and may include your caption text. A private browsing session may discard settings.
 
 The site downloads models, fonts and media. Models are prepared at build time and delivered from this site. The host, Imgflip, Unsplash and Wikimedia Commons may receive ordinary network data including IP addresses and requested media paths. The requested template can correspond to an active pose. The site uses no analytics scripts. See [media credits](media.md).
+
+
+## Personal learning
+
+Correct match and Teach current pose save a small set of numbers that describe the movement you labeled. Examples are local to this browser. They contain no raw images, video frames or full landmark lists. Forget examples clears the saved model. Examples do not travel with exported Studio setups.
+
+## Public posts
+
+Only the **Publish to community** action sends the selected file, title and cue to Memisite. The server processes the input temporarily and saves a re-encoded image or silent clip and thumbnail in private Vercel Blob storage. Everyone can view, download and reuse published media through the community API. Do not post private content. Only share material you have the right to publish, with permission from everyone shown.
+
+The server stores a content hash for duplicate detection, a hash of the removal key and keyed network identifiers for rate limits and reports. The original random removal key stays in the publishing browser. Use **Delete my upload** before clearing site data or changing devices. Deletion cannot undo copies already saved by other people. A cached preview may remain visible briefly.
+
+Reporting hides a post locally. Two distinct network reports hide it from the public feed and media endpoint pending review. Reports and quarantined assets remain in the private store until the operator removes them.
