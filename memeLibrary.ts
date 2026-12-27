@@ -1,3 +1,5 @@
+import { effectRegistry } from './effectRegistry';
+
 export type MemeCategory = 'Reactions' | 'Face overlays' | 'Captions';
 export type MemeLibraryCategory = 'All' | MemeCategory | 'Favorites';
 
@@ -51,6 +53,21 @@ export const memeTemplates: readonly MemeTemplate[] = [
     tags: ['coding', 'developer', 'student', 'caption', 'programming'],
     attribution: 'Original Memisite effect',
   },
+  ...effectRegistry.filter(effect => effect.anchor).map((effect): MemeTemplate => ({
+    id: effect.id,
+    effectId: effect.id,
+    name: effect.name,
+    category: effect.anchor === 'side' ? 'Reactions' : 'Face overlays',
+    preview: effect.preview,
+    description: {
+      head: 'Follows the top of your head.',
+      eyes: 'Tracks the angle and position of your eyes.',
+      cheeks: 'Places a matching pair on your cheeks.',
+      side: 'Floats beside your face as you move.',
+    }[effect.anchor!],
+    tags: [effect.anchor!, ...effect.id.split('-').slice(1)],
+    attribution: effect.id.startsWith('noto-') ? 'Google Noto Emoji' : 'Original Memisite effect',
+  })),
 ];
 
 export function filterMemeTemplates(

@@ -5,12 +5,15 @@ export function drawReaction(ctx: CanvasRenderingContext2D, stage: HTMLElement, 
   const video = box.querySelector('video.moving');
   const image = box.querySelector('img');
   const source = video instanceof HTMLVideoElement && video.readyState >= 2 ? video : image;
-  if (!source || (source instanceof HTMLImageElement && !source.naturalWidth)) {
+  if (!source || (source instanceof HTMLImageElement && !source.complete)) {
     throw new Error('Reaction still loading. Wait a moment or clear it before taking a photo.');
   }
   const w = source instanceof HTMLVideoElement ? source.videoWidth : source.naturalWidth;
   const h = source instanceof HTMLVideoElement ? source.videoHeight : source.naturalHeight;
   const rect = box.getBoundingClientRect();
+  if (!w || !h || !rect.width || !rect.height) {
+    throw new Error('Reaction still loading. Wait a moment or clear it before taking a photo.');
+  }
   const x = rect.left - bounds.left,
     y = rect.top - bounds.top;
   const contain = getComputedStyle(source).objectFit === 'contain';

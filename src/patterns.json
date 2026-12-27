@@ -1,0 +1,16 @@
+{
+  "radial": ["Manga blast", "#d91d2b", "#ff8b26", "#ffef9f"],
+  "retro-grid": ["Retro grid", "#190a40", "#a315ac", "#36fff2"],
+  "nightfall": ["City lights", "#100845", "#8e63d9", "#ffdb77"],
+  "checks": ["Checkerboard", "#c7ffa2", "#52dba2", "#164334"],
+  "halftone": ["Pop dots", "#f9ae18", "#f8543e", "#600d3e"],
+  "terrain": ["Blue peaks", "#a6e3ff", "#c9cbff", "#081e54"],
+  "tiles": ["Mosaic", "#153b56", "#359bb7", "#fbd483"],
+  "galaxy": ["Constellations", "#060621", "#251758", "#b6f7ff"],
+  "wave": ["Peach waves", "#f66f59", "#ffdf99", "#ffe7c9"],
+  "chalk": ["Graph paper", "#122a27", "#335248", "#a2e2b8"],
+  "vinyl": ["Sound waves", "#411452", "#ee3868", "#ffeee2"],
+  "rain": ["Monsoon", "#101827", "#23687c", "#a9fbff"],
+  "neon-tunnel": ["Light tunnel", "#131024", "#44137b", "#f67ee7"],
+  "festival": ["Kite sky", "#368fff", "#bceafa", "#fff6da"]
+}

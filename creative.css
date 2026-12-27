@@ -294,6 +294,10 @@
 .look-grid.scenes button {
   padding: 5px 5px 10px;
 }
+.look-grid canvas.swatch {
+  width: 100%;
+  background: linear-gradient(145deg, #b4b8bb, #41484c 58%, #1d2226);
+}
 .look-grid button:disabled {
   opacity: 0.55;
 }
@@ -399,6 +403,7 @@
 }
 
 .reaction-overlay img.full-template,
+.media.caption-card :is(img, video),
 .detail-art img.full-template,
 .pose-demo img.full-template {
   object-fit: contain;

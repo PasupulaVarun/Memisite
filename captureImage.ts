@@ -61,50 +61,49 @@ export function drawStudioComposition(
 
 export async function createStudioCapture(source: StudioCaptureSource): Promise<Blob> {
   const { video, overlay, stage } = source;
-  if (!video.videoWidth || video.readyState < 2) {
+  if (!video.videoWidth || !video.videoHeight || video.readyState < 2) {
     throw new Error('The camera frame is not ready yet. Wait for the live preview and try again.');
   }
-  if (overlay && overlay.dataset.ready !== 'true') {
+  if (overlay && (overlay.dataset.ready !== 'true' || !overlay.width || !overlay.height)) {
     throw new Error('Effect not ready. Keep your face in view or remove the sticker or caption.');
   }
   const bounds = video.getBoundingClientRect();
   if (!bounds.width || !bounds.height)
     throw new Error('The studio preview is not visible. Return to the studio and try again.');
 
-  const pixelRatio = captureScale(bounds.width, bounds.height, video.videoWidth, video.videoHeight);
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bounds.width * pixelRatio);
-  canvas.height = Math.round(bounds.height * pixelRatio);
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('This browser could not create an image canvas.');
-
-  context.scale(pixelRatio, pixelRatio);
-  const virtualBackground = stage.querySelector<HTMLCanvasElement>('.virtual-background__canvas');
+  const virtualBackground = stage.dataset.scene
+    ? stage.querySelector<HTMLCanvasElement>('.virtual-background__canvas')
+    : null;
   if (
     stage.dataset.scene &&
     (!virtualBackground ||
+      !virtualBackground.width || !virtualBackground.height ||
       virtualBackground.dataset.ready !== 'true' ||
-      virtualBackground.dataset.scene !== stage.dataset.scene)
+      virtualBackground.dataset.scene !== stage.dataset.scene ||
+      !capturePainters.has(virtualBackground))
   ) {
     throw new Error('Wait for the background or remove it before capturing.');
   }
-  drawStudioComposition(context, bounds.width, bounds.height, video, overlay, virtualBackground);
-  drawReaction(context, stage, bounds);
+  const pixelRatio = captureScale(bounds.width, bounds.height, video.videoWidth, video.videoHeight);
+  const canvas = document.createElement('canvas');
+  try {
+    canvas.width = Math.round(bounds.width * pixelRatio);
+    canvas.height = Math.round(bounds.height * pixelRatio);
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('This browser could not create an image canvas.');
+    context.scale(pixelRatio, pixelRatio);
+    drawStudioComposition(context, bounds.width, bounds.height, video, overlay, virtualBackground);
+    drawReaction(context, stage, bounds);
 
-  return new Promise<Blob>((resolve, reject) => {
-    try {
+    return await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((blob) => {
-        canvas.width = 1;
-        canvas.height = 1;
         if (blob) resolve(blob);
         else reject(new Error('The browser could not encode the photo. Try again.'));
       }, 'image/png');
-    } catch (error) {
-      canvas.width = 1;
-      canvas.height = 1;
-      reject(error);
-    }
-  });
+    });
+  } finally {
+    canvas.width = canvas.height = 1;
+  }
 }
 
 export function createCaptureFilename(date = new Date()): string {

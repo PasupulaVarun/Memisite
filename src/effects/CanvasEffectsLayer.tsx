@@ -1,10 +1,12 @@
-import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type MutableRefObject, type RefObject } from 'react';
 import { containRect } from '../../overlayGeometry';
 import type { LatestTracking } from '../../useVisionTracking';
 import { captureScale } from '../../captureImage';
 import { effectById, type Anchor } from '../../effectRegistry';
 import { drawFrame, type FrameId } from './frames';
 import { defaultCaptionSettings, type CaptionSettings } from '../../captionConfig';
+
+import { followFace, mapped, stickerSide, type Point as P, type Target } from './faceGeometry';
 
 interface Props {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -14,39 +16,8 @@ interface Props {
   frameId: FrameId | null;
   captionEnabled: boolean;
 }
-interface P {
-  x: number;
-  y: number;
-}
-interface Target extends P {
-  scale: number;
-  angle: number;
-}
 const STALE_MS = 450;
 
-function mapped(
-  points: { x: number; y: number }[],
-  index: number,
-  frame: ReturnType<typeof containRect>,
-): P | null {
-  const p = points[index];
-  return p ? { x: frame.x + (1 - p.x) * frame.width, y: frame.y + p.y * frame.height } : null;
-}
-function targetFor(points: { x: number; y: number }[], frame: ReturnType<typeof containRect>): Target | null {
-  const left = mapped(points, 234, frame),
-    right = mapped(points, 454, frame);
-  const top = mapped(points, 10, frame),
-    bottom = mapped(points, 152, frame);
-  if (!left || !right || !top || !bottom) return null;
-  const dx = right.x - left.x,
-    dy = right.y - left.y;
-  return {
-    x: (left.x + right.x) / 2,
-    y: (top.y + bottom.y) / 2,
-    scale: Math.max(24, Math.hypot(dx, dy)),
-    angle: Math.atan2(dx < 0 ? -dy : dy, Math.abs(dx)),
-  };
-}
 function drawSticker(ctx: CanvasRenderingContext2D, t: Target) {
   const size = t.scale * 0.34;
   ctx.save();
@@ -166,11 +137,17 @@ function placeSticker(
   frame: ReturnType<typeof containRect>,
   w: number,
   h: number,
+  side: -1 | 1,
 ) {
   function draw(x: number, y: number, size: number, angle = t.angle) {
     const half = size / 2;
     ctx.save();
-    ctx.translate(Math.max(half, Math.min(w - half, x)), Math.max(half, Math.min(h - half, y)));
+    if (anchor === 'eyes' || anchor === 'cheeks') {
+      // At a frame boundary the lens should crop, not slide off the eye.
+      ctx.translate(x, y);
+    } else {
+      ctx.translate(Math.max(half, Math.min(w - half, x)), Math.max(half, Math.min(h - half, y)));
+    }
     ctx.rotate(angle);
     ctx.drawImage(icon, -half, -half, size, size);
     ctx.restore();
@@ -193,7 +170,6 @@ function placeSticker(
       t.scale * 0.64,
     );
   } else {
-    const side = t.x > w * 0.5 ? -1 : 1;
     draw(t.x + side * t.scale * 0.66, t.y - t.scale * 0.31, t.scale * 0.45, side * 0.17);
   }
 }
@@ -208,7 +184,7 @@ export function CanvasEffectsLayer({
   captionSettings = defaultCaptionSettings,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current,
       video = videoRef.current;
     if (!canvas || !video) return;
@@ -216,25 +192,35 @@ export function CanvasEffectsLayer({
     const icon = effect?.anchor ? new Image() : null;
     if (icon && effect) icon.src = effect.preview;
     const fixed = captionSettings.placement === 'top' || captionSettings.placement === 'bottom';
-    const needsFace = !!effectId || (captionEnabled && !fixed);
+    const needsFace = !!effectId || (captionEnabled && !!captionSettings.text.trim() && !fixed);
     canvas.dataset.ready = 'false';
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    // Paint the frame once per size, even when tracking runs at camera speed.
+    const trim = frameId && needsFace ? document.createElement('canvas') : null;
+    const trimCtx = trim?.getContext('2d');
     let raf = 0,
       width = 0,
       height = 0,
       last = performance.now(),
-      smooth: Target | null = null,
-      smoothPoints: { x: number; y: number; z?: number }[] | null = null;
+      side: -1 | 1 = -1;
+    const smoothPoints: P[] = [];
     const resize = () => {
       canvas.dataset.ready = 'false';
       const r = canvas.getBoundingClientRect(),
         dpr = Math.min(2, captureScale(r.width, r.height, video.videoWidth, video.videoHeight));
+      smoothPoints.length = 0;
       width = r.width;
       height = r.height;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (trim && trimCtx && frameId) {
+        trim.width = canvas.width;
+        trim.height = canvas.height;
+        trimCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawFrame(trimCtx, frameId, width, height);
+      }
     };
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
@@ -247,7 +233,8 @@ export function CanvasEffectsLayer({
       const dt = Math.min(64, Math.max(0, now - last));
       last = now;
       ctx.clearRect(0, 0, width, height);
-      if (frameId) drawFrame(ctx, frameId, width, height);
+      if (trim && trimCtx && trim.width && trim.height) ctx.drawImage(trim, 0, 0, width, height);
+      else if (frameId) drawFrame(ctx, frameId, width, height);
       let ready = !needsFace;
       const current = latest.current;
       if (
@@ -260,43 +247,24 @@ export function CanvasEffectsLayer({
         const face = current.result.faces[0];
         if (face?.landmarks.length) {
           const frame = containRect(width, height, video.videoWidth, video.videoHeight),
-            next = targetFor(face.landmarks, frame);
-          if (next) {
-            const alpha = 1 - Math.exp(-dt / 42);
-            if (!smooth) smooth = next;
-            else
-              smooth = {
-                x: smooth.x + (next.x - smooth.x) * alpha,
-                y: smooth.y + (next.y - smooth.y) * alpha,
-                scale: smooth.scale + (next.scale - smooth.scale) * alpha,
-                angle:
-                  smooth.angle +
-                  Math.atan2(Math.sin(next.angle - smooth.angle), Math.cos(next.angle - smooth.angle)) *
-                    alpha,
-              };
-            if (!smoothPoints) smoothPoints = face.landmarks.map((p) => ({ x: p.x, y: p.y, z: p.z }));
-            else
-              smoothPoints = face.landmarks.map((p, i) => {
-                const old = smoothPoints?.[i] ?? p;
-                return { x: old.x + (p.x - old.x) * alpha, y: old.y + (p.y - old.y) * alpha, z: p.z };
-              });
+            smooth = followFace(smoothPoints, face.landmarks, frame, dt);
+          if (smooth) {
+            side = stickerSide(smooth.x, width, side);
             if (effectId === 'face-sticker') drawSticker(ctx, smooth);
             if (effectId === 'comic-glasses') drawGlasses(ctx, smoothPoints, frame);
             ready = true;
             if (icon && effect?.anchor) {
               if (icon.complete && icon.naturalWidth)
-                placeSticker(ctx, icon, effect.anchor, smooth, smoothPoints, frame, width, height);
+                placeSticker(ctx, icon, effect.anchor, smooth, smoothPoints, frame, width, height, side);
               else ready = false;
             }
             if (captionEnabled && !fixed) drawCaption(ctx, smooth, width, height, captionSettings);
           }
         } else {
-          smooth = null;
-          smoothPoints = null;
+          smoothPoints.length = 0;
         }
       } else {
-        smooth = null;
-        smoothPoints = null;
+        smoothPoints.length = 0;
       }
       if (captionEnabled && fixed)
         drawCaption(
@@ -314,6 +282,7 @@ export function CanvasEffectsLayer({
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
+      if (trim) trim.width = trim.height = 1;
       ctx.clearRect(0, 0, width, height);
     };
   }, [effectId, frameId, captionEnabled, latest, videoRef, captionSettings]);

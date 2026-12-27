@@ -30,7 +30,7 @@ test('effect definitions are ready and use supported categories', () => {
   }
 });
 
-test('all scenes use unique IDs and allowlisted photo routes or local colors', async () => {
+test('all scenes use unique IDs, allowlisted photo routes, packaged art, or local colors', async () => {
   const { scenes, sceneById } = await import('../src/backgrounds');
   assert.equal(scenes.length, sceneById.size);
   const config = JSON.parse(readFileSync('vercel.json', 'utf8'));
@@ -39,8 +39,14 @@ test('all scenes use unique IDs and allowlisted photo routes or local colors', a
       const route = config.rewrites.find((r: { source: string }) => r.source === scene.photo);
       assert.ok(route);
       assert.equal(new URL(route.destination).hostname, 'images.unsplash.com');
+    } else if (scene.local) {
+      assert.match(scene.local, /^\/media\/(art|scenes|patterns)\/[a-z0-9-]+\.(webp|svg)$/);
+      const bytes = readFileSync('public' + scene.local);
+      if (scene.local.endsWith('.webp')) assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+      else assert.match(bytes.toString(), /^<svg /);
     } else if (scene.id !== 'blur') assert.ok(scene.colors && scene.colors.length >= 2);
   }
   assert.ok(scenes.filter((s) => s.photo).length >= 18);
-  assert.ok(effectRegistry.filter((e) => e.anchor).length >= 52);
+  assert.ok(scenes.length >= 72);
+  assert.ok(effectRegistry.filter((e) => e.anchor).length >= 198);
 });

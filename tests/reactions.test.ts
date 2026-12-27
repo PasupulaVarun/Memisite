@@ -171,3 +171,42 @@ test('frame scores near a threshold can maintain a smile, not start one', () => 
   assert.equal(detect(220, 0.47), null);
   assert.equal(detect(360, 0.53), 'smile');
 });
+
+test('ignores a single wrong label but never combines sparse samples or alternating poses', () => {
+  const run = (times: number[], poses: Parameters<ReactionEngine['update']>[0][]) => {
+    const detector = new ReactionEngine();
+    return times.map((t, i) => detector.update(poses[i], t)).filter(Boolean);
+  };
+  assert.deepEqual(run([0, 110, 210, 330], ['smile', 'smile', 'wave', 'smile']), ['smile']);
+  assert.deepEqual(run([0, 440, 900], ['smile', 'smile', 'smile']), []);
+  assert.deepEqual(run([0, 300], ['wink', 'wink']), []);
+  assert.deepEqual(run([0, 100, 200, 300, 400], ['turn', 'tilt', 'turn', 'tilt', 'turn']), []);
+  assert.deepEqual(run([0, 125, 250, 375, 500], ['brow', 'brow', 'wave', 'wave', 'wave']), ['wave']);
+});
+
+test('a different held pose can interrupt a reaction without bypassing its repeat cooldown', () => {
+  const detector = new ReactionEngine();
+  const emitted = Array.from({ length: 14 }, (_, i) =>
+    detector.update(i < 3 || i >= 8 ? 'like' : 'peace', i * 125),
+  );
+  assert.equal(emitted[2], 'like');
+  assert.equal(emitted[6], 'peace');
+  assert.ok(!emitted.slice(8, 12).some(Boolean));
+  assert.equal(emitted[12], 'like');
+  assert.equal(emitted.filter(Boolean).length, 3);
+});
+
+test('close conflicting hand signals wait for a winner and keep a stable pose', () => {
+  const frame = sample();
+  frame.hands = ['Victory', 'Thumb_Up'].map((name) => ({
+    landmarks: Array.from({ length: 21 }, (_, i) => ({ x: 0.5, y: i === 9 ? 0.4 : 0.7, z: 0 })),
+    confidence: 0.95, handedness: 'Right', gesture: { name, score: 0.9 },
+  }));
+  assert.equal(readCue(frame), null);
+  assert.equal(readCue(frame, 'peace'), 'peace');
+  frame.hands.reverse();
+  assert.equal(readCue(frame), null);
+  frame.hands[0].landmarks[0].x = NaN;
+  assert.equal(readCue(frame), 'peace');
+  assert.equal(readCue(sample({ mouthSmileLeft: 0.99, mouthSmileRight: 0.08 })), null);
+});

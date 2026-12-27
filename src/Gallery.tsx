@@ -15,7 +15,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { byId, findMemes, sounds, type Meme, type Format } from './catalog';
+import { byId, featuredMemes, findMemes, sounds, type Meme, type Format } from './catalog';
 import { cues } from '../reactionEngine';
 import { AudioCredit, Credit, Dialog, Favorite, Media, MotionButton } from './Media';
 import type { Settings } from './Site';
@@ -149,7 +149,7 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
   const favorites = page === 'favorites';
   const featured = home && !query && type === 'All';
   const results = findMemes(query, type, favorites ? saved : undefined);
-  const filtered = results.slice(0, featured ? 10 : limit);
+  const filtered = featured ? featuredMemes : results.slice(0, limit);
   const HeaderIcon = favorites ? Heart : featured ? Flame : LayoutGrid;
   const show = (item: Meme) => {
     inspect(item);

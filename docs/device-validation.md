@@ -39,6 +39,13 @@ No physical device/browser combination is marked as verified yet.
 
 Run these checks on each device/browser row and record the OS and browser versions.
 
+### Expanded Studio library
+
+- Search for `telugu`, `campus` and `animals`. Try a video such as Friday Deploy with motion both on and off. Check the text at the edges in the gallery, live overlay and PNG.
+- Save a setup with a reaction, Heart eyes, a frame, a caption and a patterned background. Export and reopen it. Check the same layers after switching between portrait and landscape.
+- Tilt your head and cross the center of the preview slowly. Check eye alignment and side sticker stability. Hold two different hand poses at once and check for unwanted switches. Relax, then repeat one pose.
+- Move a hand beside your head while capturing against a high-contrast scene. Look for a previous silhouette around fingers and hair. Switch backgrounds quickly, then press Remove and capture again.
+
 ### Camera lifecycle
 
 1. Open the deployed HTTPS URL. Confirm the browser asks for camera permission only after Start Camera is pressed.

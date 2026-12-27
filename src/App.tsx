@@ -178,6 +178,7 @@ export default function App({ settings, initial }: { settings: Settings; initial
     ],
   );
   const sceneFailed = virtualBackgroundEnabled && failedScene === virtualBackgroundStyle;
+  const showBackground = virtualBackgroundEnabled && segmentation.status === 'ready';
   const hasOverlay = selectedEffectId || frameId || (captionEnabled && captionSettings.text.trim());
 
   useEffect(
@@ -280,7 +281,7 @@ export default function App({ settings, initial }: { settings: Settings; initial
         <div className="studio__main">
           <div
             ref={stageRef}
-            className={`stage ${segmentation.status === 'ready' ? 'stage--virtual-background' : ''}`}
+            className={`stage ${showBackground ? 'stage--virtual-background' : ''}`}
             data-scene={virtualBackgroundEnabled ? virtualBackgroundStyle : undefined}
             data-state={state.status}
             role="region"
@@ -296,12 +297,13 @@ export default function App({ settings, initial }: { settings: Settings; initial
               aria-label="Your live camera preview"
               hidden={!isReady}
             />
-            {segmentation.status === 'ready' && (
+            {showBackground && (
               <VirtualBackgroundLayer
                 key={virtualBackgroundStyle}
                 onPhotoError={photoError}
                 videoRef={videoRef}
                 latest={segmentation.latest}
+                captureMask={segmentation.captureMask}
                 background={virtualBackgroundStyle}
               />
             )}

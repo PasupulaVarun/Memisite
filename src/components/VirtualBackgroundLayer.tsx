@@ -10,11 +10,25 @@ import { isSegmentationMaskFresh } from '../../segmentationRuntime';
 interface Props {
   videoRef: RefObject<HTMLVideoElement | null>;
   latest: MutableRefObject<SegmentationMask | null>;
+  captureMask: (still: HTMLCanvasElement) => SegmentationMask | null;
   background: string;
   onPhotoError: (id: string) => void;
 }
 
-export function VirtualBackgroundLayer({ videoRef, latest, background, onPhotoError }: Props) {
+function writeMask(ctx: CanvasRenderingContext2D, mask: SegmentationMask) {
+  const canvas = ctx.canvas;
+  if (canvas.width !== mask.width || canvas.height !== mask.height) {
+    canvas.width = mask.width;
+    canvas.height = mask.height;
+  }
+  const image = ctx.createImageData(mask.width, mask.height);
+  const alpha = mask.alpha ?? categoryMaskToAlpha(mask);
+  // destination-in reads alpha alone.
+  for (let i = 0; i < alpha.length; i++) image.data[i * 4 + 3] = alpha[i];
+  ctx.putImageData(image, 0, 0);
+}
+
+export function VirtualBackgroundLayer({ videoRef, latest, captureMask, background, onPhotoError }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -29,10 +43,11 @@ export function VirtualBackgroundLayer({ videoRef, latest, background, onPhotoEr
     if (!personCtx || !maskCtx) return;
 
     const scene = sceneById.get(background);
-    const photo = scene?.photo ? new Image() : null;
-    if (photo && scene?.photo) {
+    const url = scene?.photo ?? scene?.local;
+    const photo = url ? new Image() : null;
+    if (photo && url) {
       photo.onerror = () => onPhotoError(background);
-      photo.src = scene.photo;
+      photo.src = url;
     }
     let raf = 0;
     let width = 0;
@@ -60,6 +75,8 @@ export function VirtualBackgroundLayer({ videoRef, latest, background, onPhotoEr
       ctx: CanvasRenderingContext2D,
       pixelRatio: number,
       personCtx: CanvasRenderingContext2D,
+      source: HTMLVideoElement | HTMLCanvasElement,
+      matte: HTMLCanvasElement,
     ) => {
       const personCanvas = personCtx.canvas;
       const frame = containRect(width, height, video.videoWidth, video.videoHeight);
@@ -85,7 +102,7 @@ export function VirtualBackgroundLayer({ videoRef, latest, background, onPhotoEr
         ctx.fillRect(0, 0, width, height);
         // Downsample then enlarge for browsers without Canvas2D filter support.
         if (typeof ctx.filter !== 'string') {
-          personCtx.drawImage(video, 0, 0, 24, 18);
+          personCtx.drawImage(source, 0, 0, 24, 18);
           ctx.translate(width, 0);
           ctx.scale(-1, 1);
           ctx.drawImage(personCanvas, 0, 0, 24, 18, frame.x, frame.y, frame.width, frame.height);
@@ -93,7 +110,7 @@ export function VirtualBackgroundLayer({ videoRef, latest, background, onPhotoEr
           ctx.filter = 'blur(' + 16 * pixelRatio + 'px)';
           ctx.translate(width, 0);
           ctx.scale(-1, 1);
-          ctx.drawImage(video, frame.x, frame.y, frame.width, frame.height);
+          ctx.drawImage(source, frame.x, frame.y, frame.width, frame.height);
         }
         ctx.restore();
       }
@@ -103,7 +120,7 @@ export function VirtualBackgroundLayer({ videoRef, latest, background, onPhotoEr
       personCtx.translate(personCanvas.width, 0);
       personCtx.scale(-1, 1);
       personCtx.drawImage(
-        video,
+        source,
         frame.x * pixelRatio,
         frame.y * pixelRatio,
         frame.width * pixelRatio,
@@ -115,7 +132,7 @@ export function VirtualBackgroundLayer({ videoRef, latest, background, onPhotoEr
       personCtx.translate(personCanvas.width, 0);
       personCtx.scale(-1, 1);
       personCtx.drawImage(
-        maskCanvas,
+        matte,
         frame.x * pixelRatio,
         frame.y * pixelRatio,
         frame.width * pixelRatio,
@@ -130,14 +147,30 @@ export function VirtualBackgroundLayer({ videoRef, latest, background, onPhotoEr
         throw new Error('Wait for a fresh background before taking a photo.');
       }
       const buffer = document.createElement('canvas');
+      const still = document.createElement('canvas');
+      const matte = document.createElement('canvas');
       buffer.width = output.canvas.width;
       buffer.height = output.canvas.height;
       const tmp = buffer.getContext('2d');
-      if (!tmp) throw new Error('Could not compose the background. Try again.');
+      const frozen = still.getContext('2d');
+      const stillMask = matte.getContext('2d');
       try {
-        paint(output, ratio, tmp);
+        if (!tmp || !frozen || !stillMask) throw new Error('Could not compose the background. Try again.');
+        // The preview mask runs at 4–8 fps. Reconstruct against exactly the
+        // pixels being saved so moving hands cannot reveal the previous room.
+        const fit = Math.min(1, 1920 / Math.max(video.videoWidth, video.videoHeight),
+          Math.sqrt(2_000_000 / (video.videoWidth * video.videoHeight)));
+        still.width = Math.round(video.videoWidth * fit);
+        still.height = Math.round(video.videoHeight * fit);
+        frozen.drawImage(video, 0, 0, still.width, still.height);
+        const fresh = captureMask(still);
+        if (!fresh) throw new Error('Background not ready. Try capturing again.');
+        writeMask(stillMask, fresh);
+        paint(output, ratio, tmp, still, matte);
       } finally {
         buffer.width = buffer.height = 1;
+        still.width = still.height = 1;
+        matte.width = matte.height = 1;
       }
     });
     const render = () => {
@@ -146,20 +179,7 @@ export function VirtualBackgroundLayer({ videoRef, latest, background, onPhotoEr
       if (mask && isSegmentationMaskFresh(mask, now) && mask.timestampMs !== maskTimestamp) {
         lastMask = mask;
         maskTimestamp = mask.timestampMs;
-        if (maskCanvas.width !== mask.width || maskCanvas.height !== mask.height) {
-          maskCanvas.width = mask.width;
-          maskCanvas.height = mask.height;
-        }
-        const image = maskCtx.createImageData(mask.width, mask.height);
-        const alpha = mask.alpha ?? categoryMaskToAlpha(mask);
-        for (let i = 0; i < alpha.length; i++) {
-          const offset = i * 4;
-          image.data[offset] = 255;
-          image.data[offset + 1] = 255;
-          image.data[offset + 2] = 255;
-          image.data[offset + 3] = alpha[i];
-        }
-        maskCtx.putImageData(image, 0, 0);
+        writeMask(maskCtx, mask);
       }
       ctx.clearRect(0, 0, width, height);
       if (lastMask && !isSegmentationMaskFresh(lastMask, now)) {
@@ -175,7 +195,7 @@ export function VirtualBackgroundLayer({ videoRef, latest, background, onPhotoEr
           raf = requestAnimationFrame(render);
           return;
         }
-        paint(ctx, pixelRatio, personCtx);
+        paint(ctx, pixelRatio, personCtx, video, maskCanvas);
         const ready = String(!photo || (photo.complete && !!photo.naturalWidth));
         if (canvas.dataset.ready !== ready) canvas.dataset.ready = ready;
       }
@@ -192,7 +212,7 @@ export function VirtualBackgroundLayer({ videoRef, latest, background, onPhotoEr
       maskCanvas.width = maskCanvas.height = 1;
       canvas.width = canvas.height = 1;
     };
-  }, [background, latest, videoRef, onPhotoError]);
+  }, [background, latest, videoRef, onPhotoError, captureMask]);
 
   return (
     <canvas

@@ -154,9 +154,9 @@ export function ReactionOverlay({ item, motion }: { item: Meme; motion: boolean 
   return (
     <div key={item.id} className="reaction-overlay">
       <Media item={visualFor(item)} motion={motion} eager />
-      <div>
+      {item.credit !== 'Memisite' && <div>
         <Credit item={item} />
-      </div>
+      </div>}
     </div>
   );
 }

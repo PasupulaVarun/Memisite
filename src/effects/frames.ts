@@ -11,6 +11,30 @@ export const frames = {
   neon: ['Neon', '#04fffe', '#fe52dd'],
   comic: ['Halftone', '#e29519', '#3d301a'],
   focus: ['Viewfinder', '#c6ff49', '#202826'],
+  amber: ['Honey glow', '#ffa60052', '#ff703119'],
+  lavender: ['Lavender', '#727eff52', '#f5caff35'],
+  ocean: ['Deep ocean', '#0abfaf48', '#08208861'],
+  coffee: ['Mocha', '#57291963', '#d08d5229'],
+  blush: ['Rose tint', '#fb485352', '#ffbad032'],
+  twilight: ['Blue hour', '#03063a78', '#d7404828'],
+  cinema: ['Cinema', '#171718', '#000000'],
+  portrait: ['Gallery', '#fff9e5', '#e1af64'],
+  checker: ['Finish line', '#f6f6f6', '#18181a'],
+  hazard: ['Caution', '#ffcf00', '#141001'],
+  ticket: ['Admit one', '#ff7d69', '#fff3c8'],
+  arcade: ['8-bit', '#92ffff', '#ff76ea'],
+  leak: ['Light leak', '#ff5b16', '#ffbd2f'],
+  prism: ['Prism', '#56edff', '#ff61aa'],
+  fog: ['Morning mist', '#ffffff', '#c4e8ff'],
+  noir: ['Spotlight', '#241535', '#050616'],
+  glitter: ['Twinkle', '#ffffec', '#ffde47'],
+  petals: ['Petals', '#fff0ef', '#ff85b6'],
+  flakes: ['Snow', '#ffffff', '#b0dcff'],
+  confetti: ['Celebration', '#4effb0', '#ed65fa'],
+  bubbles: ['Bubbles', '#d5ffff', '#74cdff'],
+  showers: ['Rain', '#e0f7ff', '#81c4ff'],
+  marquee: ['Marquee', '#ffda71', '#ff9725'],
+  scribble: ['Doodle', '#fff4c1', '#ffffff'],
 } as const;
 
 export type FrameId = keyof typeof frames;
@@ -25,6 +49,136 @@ export function drawFrame(ctx: CanvasRenderingContext2D, id: FrameId, w: number,
   g.addColorStop(1, b);
   ctx.save();
   switch (id) {
+    case 'cinema':
+      ctx.fillStyle = b;
+      ctx.fillRect(0, 0, w, h * 0.095);
+      ctx.fillRect(0, h * 0.905, w, h * 0.095);
+      break;
+    case 'portrait':
+    case 'ticket':
+    case 'marquee':
+    case 'scribble':
+    case 'arcade':
+    case 'checker':
+    case 'hazard': {
+      const u = Math.max(2, edge * 0.018);
+      if (id === 'portrait' || id === 'ticket') {
+        ctx.strokeStyle = a;
+        ctx.lineWidth = 4 * u;
+        ctx.strokeRect(0, 0, w, h);
+        ctx.lineWidth = u * 0.34;
+        ctx.strokeStyle = b;
+        if (id === 'ticket') ctx.setLineDash([u, u]);
+        ctx.strokeRect(2.6 * u, 2.6 * u, w - 5.2 * u, h - 5.2 * u);
+        break;
+      }
+      // Draw each side in its own coordinates. Keep the trim width the
+      // same in both orientations and distribute the pattern end to end.
+      for (let side = 0; side < 4; side++) {
+        const length = side % 2 ? h : w;
+        const steps = Math.ceil(length / (id === 'marquee' ? u * 3 : u));
+        const step = length / steps;
+        ctx.save();
+        ctx.translate(side === 1 || side === 2 ? w : 0, side >= 2 ? h : 0);
+        ctx.rotate(side * Math.PI / 2);
+        ctx.fillStyle = b;
+        if (id !== 'scribble' && id !== 'arcade') ctx.fillRect(0, 0, length, u * 2);
+        for (let i = 0; i < steps; i++) {
+          const x = i * step;
+          ctx.fillStyle = a;
+          if (id === 'checker') ctx.fillRect(x, (i % 2) * u, step + 0.4, u);
+          if (id === 'hazard' && i % 4 < 2) {
+            ctx.save();
+            ctx.transform(1, 0, -0.7, 1, x, 0);
+            ctx.fillRect(0, 0, step + 0.4, u * 2);
+            ctx.restore();
+          }
+          if (id === 'marquee') {
+            ctx.fillStyle = '#fff8d7';
+            ctx.shadowColor = a;
+            ctx.shadowBlur = u;
+            ctx.beginPath();
+            ctx.arc(x + step / 2, u, u * 0.66, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (id === 'arcade') {
+            ctx.fillStyle = (i + side) % 3 ? a : b;
+            ctx.fillRect(x, 0, step, u * (1 + ((i * 13) % 7) % 4));
+          }
+          if (id === 'scribble') {
+            ctx.strokeStyle = i % 3 ? a : b;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x, u * (0.7 + Math.sin(i) * 0.4));
+            ctx.lineTo(x + step * 2, u * (2.1 + Math.cos(i * 3) * 0.6));
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+      break;
+    }
+    case 'prism':
+    case 'leak':
+    case 'noir':
+    case 'fog': {
+      const light = id === 'noir'
+        ? ctx.createRadialGradient(w * 0.5, h * 0.35, 0, w * 0.5, h * 0.35, edge * 0.76)
+        : id === 'leak'
+          ? ctx.createRadialGradient(0, h * 0.8, 0, 0, h * 0.8, edge * 0.72)
+          : ctx.createLinearGradient(0, h, id === 'prism' ? w : 0, 0);
+      const stops = {
+        leak: [b + 'cb', a + '76', a + '18', a + '00'],
+        prism: [a + '11', a + '70', '#c38eff39', '#ff878700', b + '59', '#fff39576', '#fff00000'],
+        noir: [a + '00', a + '0b', b + '91', b + 'dc'],
+        fog: [a + 'd9', b + '58', a + '18', a + '06'],
+      }[id];
+      stops.forEach((color, i) => light.addColorStop(i / (stops.length - 1), color));
+      ctx.fillStyle = light;
+      ctx.fillRect(0, 0, w, h);
+      break;
+    }
+    case 'glitter':
+    case 'confetti':
+    case 'petals':
+    case 'flakes':
+    case 'bubbles':
+    case 'showers': {
+      // Stable positions prevent flicker and make a still match the preview.
+      for (let i = 0; i < 110; i++) {
+        const x = (i * 0.618034) % 1, y = (i * 0.414214) % 1;
+        if (Math.hypot(x - 0.5, y - 0.5) < 0.34) continue;
+        const r = edge * (0.006 + (i % 7) * 0.002);
+        ctx.save();
+        ctx.translate(w * x, h * y);
+        ctx.rotate(id === 'showers' ? 0.32 : i * 2.4);
+        ctx.fillStyle = i % 2 ? a : b;
+        ctx.globalAlpha = 0.55 + 0.1 * (i % 5);
+        ctx.beginPath();
+        if (id === 'glitter') {
+          for (let j = 0; j < 4; j++) {
+            ctx.lineTo(r * 1.6, 0);
+            ctx.lineTo(r * 0.23, r * 0.23);
+            ctx.rotate(Math.PI / 2);
+          }
+        } else if (id === 'petals') ctx.ellipse(0, 0, r * 0.68, r * 1.46, 0, 0, Math.PI * 2);
+        else if (id === 'flakes') ctx.arc(0, 0, r * 0.59, 0, Math.PI * 2);
+        else if (id === 'bubbles') {
+          ctx.arc(0, 0, r * 2.7, 0, Math.PI * 2);
+          ctx.strokeStyle = a;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.globalAlpha = 0.14;
+        } else if (id === 'showers') ctx.rect(0, 0, Math.max(1, r * 0.2), r * 5);
+        else {
+          ctx.fillStyle = [a, b, '#ffdf23', '#ff525c', '#27caff'][i % 5];
+          ctx.rect(0, 0, r, r * 2.1);
+        }
+        ctx.fill();
+        ctx.restore();
+      }
+      break;
+    }
     case 'eclipse': {
       const vignette = ctx.createRadialGradient(
         w / 2,

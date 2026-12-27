@@ -33,24 +33,28 @@ const handLabels = new Map<string, Cue>([
 
 /** Read visible movement only. No identity, mood or demographic inference. */
 export function readCue(frame: TrackingResult, holding: Cue | null = null): Cue | null {
+  if (!(frame.frameWidth > 0 && frame.frameHeight > 0)) return null;
   // Favor a sustained gesture when hands cross. Handedness confidence is not pose confidence.
   let best: Cue | null = null;
-  let bestScore = 0;
+  let bestScore = 0, runnerUp = 0;
   for (const hand of frame.hands) {
     const gesture = hand.gesture;
     if (!gesture) continue;
     const label = handLabels.get(gesture.name);
     const p = hand.landmarks;
-    if (!label || p.length < 21 || !Number.isFinite(gesture.score)) continue;
+    if (!label || p.length < 21 || !Number.isFinite(gesture.score) || gesture.score > 1) continue;
     const span = Math.hypot((p[0].x - p[9].x) * frame.frameWidth, (p[0].y - p[9].y) * frame.frameHeight);
-    if (span < 0.05 * Math.min(frame.frameWidth, frame.frameHeight)) continue;
+    if (!Number.isFinite(span) || span < 0.05 * Math.min(frame.frameWidth, frame.frameHeight)) continue;
     const score = gesture.score + (holding === label ? 0.1 : 0);
-    if (score >= (label === 'fist' ? 0.74 : 0.62) && score > bestScore) {
+    if (score < (label === 'fist' ? 0.74 : 0.62)) continue;
+    if (score > bestScore) {
+      if (label !== best) runnerUp = bestScore;
       best = label;
       bestScore = score;
-    }
+    } else if (label !== best) runnerUp = Math.max(runnerUp, score);
   }
-  if (best) return best;
+  // Near-ties between two different poses must not depend on detector ordering.
+  if (best) return bestScore - runnerUp < 0.045 ? null : best;
   // Landmark-only input is supported for older tracking backends.
   for (const hand of frame.hands) {
     if (hand.gesture) continue;
@@ -93,7 +97,7 @@ export function readCue(frame: TrackingResult, holding: Cue | null = null): Cue 
       if (Math.abs(nx * dx + ny * dy) / (span * span) > gate('turn', 0.29)) return 'turn';
     }
   }
-  if (smile >= gate('smile', 0.51)) return 'smile';
+  if (smile >= gate('smile', 0.51) && Math.min(b.mouthSmileLeft, b.mouthSmileRight) > 0.22) return 'smile';
   if (
     Math.max(b.browInnerUp ?? 0, ((b.browOuterUpLeft ?? 0) + (b.browOuterUpRight ?? 0)) / 2) >
     gate('brow', 0.54)
@@ -102,53 +106,75 @@ export function readCue(frame: TrackingResult, holding: Cue | null = null): Cue 
   return null;
 }
 
-/** Require a held pose on distinct frames. A held signal only fires once. */
+// At the slowest supported rate (8 Hz), allow one dropped camera frame.
+const MAX_SAMPLE_GAP = 275;
+const RELEASE_MS = 280;
+
+/** Require sustained evidence on distinct frames. A held signal only fires once. */
 export class ReactionEngine {
   private candidate: Cue | null = null;
   private last: Cue | null = null;
   private since = 0;
-  private firedAt = -Infinity;
+  private firedAt = new Map<Cue, number>();
+  private lastFire = -Infinity;
   private lastFrame = -Infinity;
 
   private hits = 0;
   private seenAt = -Infinity;
-  private lostAt: number | null = null;
+  private mismatch: { cue: Cue | null; at: number } | null = null;
+  private releasedAt: number | null = null;
 
   observe(frame: TrackingResult) {
-    const hold = frame.timestampMs - this.lastFrame <= 260 ? this.candidate : null;
+    const hold = frame.timestampMs - this.seenAt <= MAX_SAMPLE_GAP ? this.candidate : null;
     return this.update(readCue(frame, hold), frame.timestampMs);
   }
 
   update(cue: Cue | null, time: number): Cue | null {
     if (!Number.isFinite(time) || time <= this.lastFrame) return null;
-    if (time - this.lastFrame > 650) this.candidate = this.last = null;
+    if (time - this.lastFrame > 650) this.last = null;
     this.lastFrame = time;
-    // A single lost detection at 8–20 fps need not restart the hold.
-    if (!cue) {
-      this.lostAt ??= time;
-      if (time - this.lostAt >= 280) this.last = null;
-      if (this.candidate && time - this.seenAt <= 135) return null;
-    } else {
-      this.lostAt = null;
-      this.seenAt = time;
+    if (cue === this.last) this.releasedAt = null;
+    else {
+      this.releasedAt ??= time;
+      if (time - this.releasedAt >= RELEASE_MS) this.last = null;
     }
-    if (cue !== this.candidate) {
-      this.hits = 1;
-      this.candidate = cue;
-      this.since = time;
+    if (time - this.seenAt > MAX_SAMPLE_GAP) {
+      this.candidate = null;
+      this.mismatch = null;
+    }
+    // Retain one contradictory sample as the possible start of a different
+    // pose. A one-frame glitch cannot erase two already confirmed reads.
+    if (this.candidate && cue !== this.candidate && this.hits >= 2 && !this.mismatch) {
+      this.mismatch = { cue, at: time };
       return null;
     }
-    if (!cue) return null;
+    if (!cue || cue !== this.candidate) {
+      const previous = this.mismatch;
+      this.mismatch = null;
+      this.candidate = cue;
+      this.hits = 0;
+      this.since = time;
+      if (!cue) return null;
+      if (previous?.cue === cue) {
+        this.since = previous.at;
+        this.hits = 1;
+      }
+    }
+    this.mismatch = null;
+    this.seenAt = time;
     this.hits++;
     if (
       cue === this.last ||
-      time - this.firedAt < 1150 ||
+      time - this.lastFire < 480 ||
+      time - (this.firedAt.get(cue) ?? -Infinity) < 1150 ||
       this.hits < (cue === 'wink' ? 2 : 3) ||
       time - this.since < (cue === 'wink' ? 145 : 230)
     )
       return null;
     this.last = cue;
-    this.firedAt = time;
+    this.releasedAt = null;
+    this.lastFire = time;
+    this.firedAt.set(cue, time);
     return cue;
   }
 }

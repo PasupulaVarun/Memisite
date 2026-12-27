@@ -1,4 +1,5 @@
 import { cues, type Cue } from '../reactionEngine';
+import { originals } from './originals';
 
 export const sounds = {
   laugh: ['Cartoon laugh', 'Cartoon_Laugh.ogg', 'JohnsonBrandEditing · CC0'],
@@ -50,7 +51,7 @@ const loop = (
   loop: cdn + id + '.mp4',
 });
 
-export const visuals: Meme[] = [
+const classics: Meme[] = [
   image('1ur9b0', 'Distracted Boyfriend', 'turn', 'gasp', 'look back couple street'),
   loop('8gg6cb', 'Confused Monkey', 'brow', 'gasp', 'brain what huh'),
   image('7bk2', 'Success Kid', 'like', 'applause', 'fist win yes'),
@@ -238,6 +239,8 @@ export const visuals: Meme[] = [
   },
 ];
 
+export const featuredMemes = classics.slice(0, 10);
+export const visuals = [...classics, ...originals];
 export const soundCards: Meme[] = (Object.keys(sounds) as Sound[]).map((sound) => {
   const [name, commons, credit] = sounds[sound];
   const paired = visuals.find((item) => item.sound === sound)!;
@@ -253,7 +256,12 @@ export const soundCards: Meme[] = (Object.keys(sounds) as Sound[]).map((sound) =
     credit,
   };
 });
-export const catalog = [...visuals, ...soundCards];
+const existing = [...classics, ...soundCards];
+export const catalog: Meme[] = [];
+for (let i = 0; i < Math.max(existing.length, originals.length); i++) {
+  if (existing[i]) catalog.push(existing[i]);
+  if (originals[i]) catalog.push(originals[i]);
+}
 export const byId = new Map(catalog.map((item) => [item.id, item]));
 export const defaultPicks: Record<Cue, string> = {
   smile: '7za4ve',

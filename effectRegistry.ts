@@ -1,4 +1,5 @@
 import stickers from './src/stickers.json';
+import eyewear from './src/eyewear.json';
 
 export type Anchor = keyof typeof stickers;
 export type EffectCategory = 'meme' | 'face' | 'caption';
@@ -47,6 +48,11 @@ export const effectRegistry: readonly EffectDefinition[] = [
     status: 'ready',
     caption: 'WHEN THE CODE FINALLY WORKS',
   },
+  ...Object.entries(eyewear).map(([key, [name]]): EffectDefinition => ({
+    id: 'shades-' + key, name, anchor: 'eyes', category: 'face',
+    description: 'Glasses aligned to both eyes.',
+    preview: '/stickers/shades-' + key + '.svg', status: 'ready',
+  })),
   ...Object.entries(stickers).flatMap(([anchor, group]) =>
     Object.entries(group).map(([key, name]): EffectDefinition => ({
       id: 'noto-' + key,

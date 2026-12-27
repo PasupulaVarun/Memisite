@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { effectRegistry, type Anchor } from '../../effectRegistry';
-import { frameIds, frames, type FrameId } from '../effects/frames';
+import { drawFrame, frameIds, frames, type FrameId } from '../effects/frames';
 
 interface Props {
   selectedEffectId: string | null;
@@ -17,6 +17,17 @@ const groups: [Anchor | 'all', string][] = [
   ['cheeks', 'Cheeks'],
   ['side', 'Mood'],
 ];
+
+function FrameSample({ id }: { id: FrameId }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 180, 120);
+    drawFrame(ctx, id, 180, 120);
+  }, [id]);
+  return <canvas aria-hidden="true" className="swatch" width={180} height={120} ref={ref} />;
+}
 
 export function EffectsPanel({ selectedEffectId, onSelect, frameId, onFrame, onReset }: Props) {
   const [category, setCategory] = useState<Anchor | 'all'>('all');
@@ -89,10 +100,7 @@ export function EffectsPanel({ selectedEffectId, onSelect, frameId, onFrame, onR
               aria-pressed={id === frameId}
               onClick={() => onFrame(id === frameId ? null : id)}
             >
-              <span
-                className={'swatch swatch-' + id}
-                style={{ background: 'linear-gradient(130deg,' + frames[id][1] + ',' + frames[id][2] + ')' }}
-              />
+              <FrameSample id={id} />
               {frames[id][0]}
             </button>
           ))}

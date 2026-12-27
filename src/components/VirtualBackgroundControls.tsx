@@ -51,7 +51,9 @@ export function VirtualBackgroundControls({
       )}
       <div className="look-grid scenes">
         {scenes
-          .filter((scene) => group === 'All' || (group === 'Photos' ? scene.photo : scene.colors))
+          .filter((scene) => group === 'All' || (group === 'Photos'
+            ? scene.photo || scene.local?.endsWith('.webp')
+            : scene.colors || scene.local?.endsWith('.svg')))
           .map((scene) => {
             const selected = enabled && scene.id === background;
             const unavailable = failed.includes(scene.id);
@@ -65,9 +67,9 @@ export function VirtualBackgroundControls({
                   onEnabledChange(!selected);
                 }}
               >
-                {scene.photo ? (
+                {scene.photo || scene.local ? (
                   <img
-                    src={scene.photo}
+                    src={scene.photo ?? scene.local}
                     alt=""
                     loading="lazy"
                     onError={() => setFailed((old) => [...old, scene.id])}
