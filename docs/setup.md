@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node.js 20.19+ or 22.x
+- Node.js 22.12+ or 24.x
 - npm
 - A modern browser with camera support
 - HTTPS for camera access in production. Browsers treat `localhost` as a secure development origin.
@@ -30,6 +30,14 @@ npm run dev
 ```
 
 Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Press Start Camera to request permission. Auto reactions run after the camera preview starts. Enabling a virtual background loads the separate segmentation model.
+
+## Community service
+
+Vite dev and Vite preview use a loopback-only, in-memory test library. It resets on restart. For the hosted app, connect a private Vercel Blob store to the existing project with the server-side `BLOB_READ_WRITE_TOKEN` binding. Never expose this token in a Vite client variable. Deployments use separate `preview/` and `live/` prefixes. Vercel executes `api/community.js`. The Node function includes Sharp and a platform-specific FFmpeg binary, downloaded as optional npm packages.
+
+Users select up to 64 MB. Browser compression must reduce the request body to 4,000,000 bytes. Transcoding drops audio and metadata, caps loops at eight seconds and avoids storing the original. The server limits each network to eight attempts per hour and the library to 50 attempts per hour and 180 posts, including quarantined posts. Review these values and storage usage before raising limits.
+
+The private `library-v1.json` manifest uses conditional writes to avoid losing concurrent updates. Never publish the manifest. Two different network reports quarantine a post. For operator review, inspect the reported item by ID in the private store. To remove or restore it, use a trusted maintenance client with a fresh manifest and conditional write. Remove an item from the manifest before deleting its media or reset the reviewed item's reports to restore it. Check that the public API returns the intended result.
 
 ## Verify before deployment
 

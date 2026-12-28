@@ -1,6 +1,7 @@
 import { defineConfig, type ViteDevServer, type PreviewServer, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
+import { developmentLibrary } from './server/dev.mjs';
 
 // Mirror the exact production CDN allowlist in local dev and preview.
 // No arbitrary host, cookies, request headers or user data go upstream.
@@ -10,6 +11,7 @@ function mediaRoutes(): Plugin {
   );
   const urls = new Map(rewrites.map((route) => [route.source, route.destination]));
   const handler = (server: ViteDevServer | PreviewServer) => {
+    server.middlewares.use(developmentLibrary());
     server.middlewares.use(async (req, res, next) => {
       const url = urls.get(req.url ?? '');
       if (!url || req.method !== 'GET') return next();

@@ -1,34 +1,85 @@
+import { useEffect, useRef, useState } from 'react';
+import { Download, RefreshCw, Share2 } from 'lucide-react';
+import { canShareCapture, shareCapture } from '../../captureImage';
+
 interface Props {
   src: string;
+  blob: Blob;
   filename: string;
   error: string | null;
-  onDownload: () => void;
+  onDownload: () => Promise<boolean>;
   onRetake: () => void;
   onReturn: () => void;
 }
 
-export function CaptureReview({ src, filename, error, onDownload, onRetake, onReturn }: Props) {
+export function CaptureReview({ src, blob, filename, error, onDownload, onRetake, onReturn }: Props) {
+  const [notice, setNotice] = useState('');
+  const primary = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    primary.current?.focus({ preventScroll: true });
+  }, []);
   return (
-    <section className="capture-review" aria-labelledby="capture-review-title">
-      <div className="capture-review__header">
-        <div>
-          <p className="capture-review__eyebrow">PHOTO READY</p>
-          <h2 id="capture-review-title">Review your capture</h2>
-          <p>Check the camera frame and every active visual layer before saving.</p>
-        </div>
-        <span className="badge badge--live">Stored on this device</span>
-      </div>
-      <div className="capture-review__image-wrap">
-        <img className="capture-review__image" src={src} alt="Your captured Memisite photo with applied effects" />
-      </div>
-      <p className="capture-review__filename">{filename}</p>
-      {error && <p className="capture-review__error" role="alert">{error}</p>}
+    <section className="capture-review" aria-label="Captured photo">
       <div className="capture-review__actions">
-        <button className="btn btn--primary" onClick={onDownload}>Download photo</button>
-        <button className="btn btn--secondary" onClick={onRetake}>Retake</button>
-        <button className="btn btn--secondary" onClick={onReturn}>Return to Studio</button>
+        <button
+          ref={primary}
+          className="pill primary"
+          onClick={async () => {
+            setNotice(
+              (await onDownload())
+                ? 'Download requested. If your browser opens the photo, press and hold it to save.'
+                : '',
+            );
+          }}
+        >
+          <Download size={19} />
+          Download PNG
+        </button>
+        {canShareCapture(blob, filename) && (
+          <button
+            className="pill secondary"
+            onClick={async () => {
+              setNotice('');
+              try {
+                await shareCapture(blob, filename);
+              } catch {
+                setNotice('Sharing is unavailable. Use Download PNG.');
+              }
+            }}
+          >
+            <Share2 size={17} />
+            Share
+          </button>
+        )}
+        <button className="pill secondary" onClick={onRetake}>
+          <RefreshCw size={17} />
+          Retake
+        </button>
+        <button className="text-link" onClick={onReturn}>
+          Back to Studio
+        </button>
       </div>
-      <p className="capture-review__privacy">This PNG is held locally in this browser session. Memisite does not upload it.</p>
+      {error && (
+        <p className="capture-review__error" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="capture-review__privacy" role="status">
+          {notice}
+        </p>
+      )}
+      <div className="capture-review__image-wrap">
+        <img
+          className="capture-review__image"
+          src={src}
+          alt="Your captured Memisite photo with applied effects"
+        />
+      </div>
+      <p className="capture-review__privacy">
+        Save before leaving Studio. This preview stays in your browser.
+      </p>
     </section>
   );
 }

@@ -17,6 +17,8 @@ export interface FaceTrack {
 }
 
 export interface HandTrack {
+  /** Gesture score from the pose classifier, independent of handedness. */
+  gesture?: { name: string; score: number };
   landmarks: Landmark[];
   /** Label exactly as MediaPipe reports it. Do not rely on left/right until mirroring is decided. */
   handedness: string;

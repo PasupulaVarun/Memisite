@@ -11,7 +11,7 @@ import { VisionError, type FaceTrack, type HandTrack, type LandmarkerBackend, ty
 const base = import.meta.env.BASE_URL;
 const WASM_PATH = `${base}mediapipe/wasm`;
 const FACE_MODEL = `${base}models/face_landmarker.task`;
-const HAND_MODEL = `${base}models/hand_landmarker.task`;
+const HAND_MODEL = `${base}models/gesture_recognizer.task`;
 
 // Detection gates. Anything below these is reported as "not detected".
 const MIN_CONFIDENCE = 0.5;
@@ -37,7 +37,7 @@ type Delegate = 'GPU' | 'CPU';
 export async function createMediaPipeBackend(): Promise<LandmarkerBackend> {
   if (typeof WebAssembly === 'undefined') throw new VisionError('unsupported');
 
-  const { FilesetResolver, FaceLandmarker, HandLandmarker } = await import('@mediapipe/tasks-vision');
+  const { FilesetResolver, FaceLandmarker, GestureRecognizer } = await import('@mediapipe/tasks-vision');
   const fileset = await FilesetResolver.forVisionTasks(WASM_PATH);
 
   async function create(delegate: Delegate) {
@@ -52,7 +52,7 @@ export async function createMediaPipeBackend(): Promise<LandmarkerBackend> {
       outputFacialTransformationMatrixes: false,
     });
     try {
-      const hand = await HandLandmarker.createFromOptions(fileset, {
+      const hand = await GestureRecognizer.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: HAND_MODEL, delegate },
         runningMode: 'VIDEO',
         numHands: 2,
@@ -81,22 +81,27 @@ export async function createMediaPipeBackend(): Promise<LandmarkerBackend> {
     detectFaces(source, timestampMs): FaceTrack[] {
       const result = face.detectForVideo(source, timestampMs);
       return result.faceLandmarks.map((points: RawLandmark[], index) => ({
-        shapes: Object.fromEntries((result.faceBlendshapes[index]?.categories ?? []).map(c => [c.categoryName, c.score])),
+        shapes: Object.fromEntries(
+          (result.faceBlendshapes[index]?.categories ?? []).map((c) => [c.categoryName, c.score]),
+        ),
         landmarks: toLandmarks(points),
         confidence: null,
       }));
     },
 
     detectHands(source, timestampMs): HandTrack[] {
-      const result = hand.detectForVideo(source, timestampMs) as {
+      const result = hand.recognizeForVideo(source, timestampMs) as {
         landmarks: RawLandmark[][];
+        gestures: RawCategory[][];
         handedness?: RawCategory[][];
         handednesses?: RawCategory[][]; // older package versions
       };
       const categories = result.handedness ?? result.handednesses ?? [];
       return result.landmarks.map((points, index) => {
         const top = categories[index]?.[0];
+        const prediction = result.gestures[index]?.[0];
         return {
+          gesture: { name: prediction?.categoryName ?? 'None', score: prediction?.score ?? 0 },
           landmarks: toLandmarks(points),
           handedness: top?.categoryName ?? top?.displayName ?? 'Unknown',
           confidence: top?.score ?? 0,

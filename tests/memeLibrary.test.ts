@@ -18,7 +18,9 @@ test('every meme template maps to an existing implemented effect', () => {
 
 test('meme library search matches names, descriptions and tags', () => {
   assert.deepEqual(filterMemeTemplates('developer', 'All', new Set()).map((item) => item.id), ['code-finally-works']);
-  assert.deepEqual(filterMemeTemplates('star', 'All', new Set()).map((item) => item.id), ['main-character']);
+  const stars = filterMemeTemplates('star', 'All', new Set()).map(item => item.id);
+  assert.ok(stars.includes('main-character') && stars.includes('shades-star'));
+  assert.deepEqual(filterMemeTemplates('royalty', 'Favorites', new Set(['noto-crown'])).map(item => item.id), ['noto-crown']);
   assert.deepEqual(filterMemeTemplates('not-a-template', 'All', new Set()), []);
 });
 
@@ -26,6 +28,9 @@ test('meme library category and favorites filters work together with search', ()
   const favorites = new Set(['comic-glasses', 'code-finally-works']);
   assert.deepEqual(filterMemeTemplates('', 'Favorites', favorites).map((item) => item.id), ['comic-glasses', 'code-finally-works']);
   assert.deepEqual(filterMemeTemplates('coding', 'Captions', favorites).map((item) => item.id), ['code-finally-works']);
-  assert.deepEqual(filterMemeTemplates('', 'Reactions', favorites).map((item) => item.id), ['main-character']);
+  const reactions = filterMemeTemplates('', 'Reactions', favorites);
+  assert.equal(reactions[0].id, 'main-character');
+  assert.ok(reactions.some(item => item.id === 'noto-pizza'));
+  assert.ok(reactions.every(item => item.category === 'Reactions'));
   assert.ok(memeCategories.includes('Favorites'));
 });

@@ -87,6 +87,12 @@ function gestureScore(hand: HandTrack, id: GestureId): number {
 }
 
 export function scoreGesture(hand: HandTrack, id: GestureId): number {
+  if (hand.gesture) {
+    const target = id === 'thumbs-up' ? 'Thumb_Up' : 'Open_Palm';
+    const p = hand.landmarks;
+    if (p.length < 21 || distance(p[0], p[9]) < 0.05 || hand.gesture.name !== target) return 0;
+    return Number.isFinite(hand.gesture.score) ? Math.min(1, Math.max(0, hand.gesture.score)) : 0;
+  }
   const handedness = Math.max(0, Math.min(1, hand.confidence));
   if (handedness < 0.55) return 0;
   return Math.min(1, gestureScore(hand, id) * 0.82 + handedness * 0.18);
@@ -113,6 +119,7 @@ export class GestureEngine {
       phase: 'searching',
     },
   };
+  private lastUpdate = -Infinity;
   private lastAnyHandAt = -Infinity;
 
   reset(): void {
@@ -125,7 +132,7 @@ export class GestureEngine {
       state.confidence = 0;
       state.phase = 'searching';
     }
-    this.lastAnyHandAt = -Infinity;
+    this.lastAnyHandAt = this.lastUpdate = -Infinity;
   }
 
   update(hands: HandTrack[], timestampMs: number, config: GestureConfig): GestureUpdate {
@@ -133,6 +140,9 @@ export class GestureEngine {
       this.reset();
       return { statuses: this.snapshot(), events: [], trackingLost: false };
     }
+    if (timestampMs <= this.lastUpdate) return { statuses: this.snapshot(), events: [], trackingLost: false };
+    if (timestampMs - this.lastUpdate > 650) this.reset();
+    this.lastUpdate = timestampMs;
     if (hands.length) this.lastAnyHandAt = timestampMs;
     const events: GestureEvent[] = [];
     const trackingLost = timestampMs - this.lastAnyHandAt > 900;

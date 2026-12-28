@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   filterMemeTemplates,
   memeCategories,
+  memeTemplates,
   type MemeLibraryCategory,
 } from '../../memeLibrary';
 
@@ -25,6 +26,7 @@ function readFavorites(): Set<string> {
 
 export function MemeLibrary({ selectedEffectId, onApply, cameraReady }: Props) {
   const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(6);
   const [category, setCategory] = useState<MemeLibraryCategory>('All');
   const [favorites, setFavorites] = useState<Set<string>>(readFavorites);
   const visibleTemplates = useMemo(
@@ -56,7 +58,7 @@ export function MemeLibrary({ selectedEffectId, onApply, cameraReady }: Props) {
           <h2 id="meme-library-title">Meme templates</h2>
           <p>Pick a template and apply it to your live Studio preview.</p>
         </div>
-        <span className="meme-library__count" aria-live="polite">{visibleTemplates.length} of 3</span>
+        <span className="meme-library__count" aria-live="polite">{visibleTemplates.length} of {memeTemplates.length}</span>
       </div>
 
       <label className="meme-library__search">
@@ -65,7 +67,7 @@ export function MemeLibrary({ selectedEffectId, onApply, cameraReady }: Props) {
           className="field__input"
           type="search"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => { setLimit(6); setQuery(event.target.value); }}
           placeholder="Search templates or tags…"
         />
       </label>
@@ -77,7 +79,7 @@ export function MemeLibrary({ selectedEffectId, onApply, cameraReady }: Props) {
             type="button"
             className={category === item ? 'chip is-active' : 'chip'}
             aria-pressed={category === item}
-            onClick={() => setCategory(item)}
+            onClick={() => { setLimit(6); setCategory(item); }}
           >
             {item === 'Favorites' ? `Favorites (${favorites.size})` : item}
           </button>
@@ -92,13 +94,15 @@ export function MemeLibrary({ selectedEffectId, onApply, cameraReady }: Props) {
 
       {visibleTemplates.length > 0 ? (
         <div className="meme-library__grid">
-          {visibleTemplates.map((template) => {
+          {visibleTemplates.slice(0, limit).map((template) => {
             const selected = selectedEffectId === template.effectId;
             const favorite = favorites.has(template.id);
             return (
               <article className={selected ? 'meme-card is-selected' : 'meme-card'} key={template.id}>
                 <div className="meme-card__visual" aria-hidden="true">
-                  <span>{template.preview}</span>
+                  {template.preview.startsWith('/stickers/') ?
+                    <img alt="" src={template.preview} width="56" height="56" loading="lazy" /> :
+                    <span>{template.preview}</span>}
                   <small>{template.name}</small>
                 </div>
                 <div className="meme-card__body">
@@ -134,6 +138,9 @@ export function MemeLibrary({ selectedEffectId, onApply, cameraReady }: Props) {
               </article>
             );
           })}
+          {visibleTemplates.length > limit && (
+            <button className="text-link" onClick={() => setLimit(limit + 6)}>Show more</button>
+          )}
         </div>
       ) : (
         <div className="meme-library__empty" role="status">

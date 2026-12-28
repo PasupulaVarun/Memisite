@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ArrowRight,
   AudioLines,
@@ -15,9 +15,10 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { byId, findMemes, sounds, type Meme, type Format } from './catalog';
+import { catalog, byId, featuredMemes, findMemes, sounds, type Meme, type Format } from './catalog';
 import { cues } from '../reactionEngine';
 import { AudioCredit, Credit, Dialog, Favorite, Media, MotionButton } from './Media';
+import { CommunityTools, PostAction } from './Community';
 import type { Settings } from './Site';
 
 const filters: [Format | 'All', string, LucideIcon][] = [
@@ -40,9 +41,32 @@ function Hero({
   inspect,
   motion,
 }: Pick<Props, 'help'> & { inspect: (item: Meme) => void; motion: boolean }) {
+  const art = useRef<HTMLDivElement>(null);
+  function lean(x: number, y: number) {
+    if (!art.current) return;
+    art.current.style.setProperty('--move-x', x + 'px');
+    art.current.style.setProperty('--move-y', y + 'px');
+  }
   return (
-    <section className="splash" aria-labelledby="headline">
-      <div className="hero-art">
+    <section
+      className="splash"
+      aria-labelledby="headline"
+      onPointerMove={(event) => {
+        if (!motion || event.pointerType !== 'mouse') return;
+        const r = event.currentTarget.getBoundingClientRect();
+        lean(
+          ((event.clientX - r.left) / r.width - 0.5) * 22,
+          ((event.clientY - r.top) / r.height - 0.5) * 18,
+        );
+      }}
+      onPointerLeave={() => lean(0, 0)}
+    >
+      <div className="orbit" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="hero-art" ref={art}>
         {['4t0m5', '4bd1a0', '1h7in3', '4tfpox'].map((id, index) => {
           const item = byId.get(id)!;
           return (
@@ -50,6 +74,15 @@ function Hero({
               <button onClick={() => inspect(item)} aria-label={'Preview ' + item.name}>
                 <Media item={item} motion={motion} eager />
               </button>
+              <img
+                className="decal"
+                src={
+                  '/stickers/' +
+                  ['face-with-tears-of-joy', 'fire', 'hundred-points', 'exploding-head'][index] +
+                  '.svg'
+                }
+                alt=""
+              />
               {index === 0 && (
                 <svg className="rays" viewBox="0 0 70 70" aria-hidden="true">
                   <path d="M8 41L2 12M23 45L30 5M40 52L62 26" />
@@ -81,11 +114,16 @@ function Hero({
         <h1 id="headline">
           You move.
           <br />
-          <em>Memes react.</em>
+          <em>
+            Memes react.
+            <svg className="swish" viewBox="0 0 340 25" aria-hidden="true">
+              <path pathLength="1" d="M5 19 Q133 -4 334 8 Q193 6 92 21" />
+            </svg>
+          </em>
         </h1>
         <p>
-          Turn your expressions and gestures into memes,
-          <br className="desktop-break" /> GIFs and sounds in real time.
+          Make a face. Get a meme.
+          <br /> Add stickers and save the shot.
         </p>
         <div className="splash-actions">
           <a className="pill primary" href="#studio">
@@ -103,6 +141,7 @@ function Hero({
 }
 
 export function Gallery({ page, settings, help, toggleMotion }: Props) {
+  const [community, setCommunity] = useState(false);
   const [query, setQuery] = useState('');
   const [type, setType] = useState<Format | 'All'>('All');
   const [limit, setLimit] = useState(15);
@@ -111,8 +150,10 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
   const home = page === 'home';
   const favorites = page === 'favorites';
   const featured = home && !query && type === 'All';
-  const results = findMemes(query, type, favorites ? saved : undefined);
-  const filtered = results.slice(0, featured ? 10 : limit);
+  const feed = settings.community;
+  const source = community ? feed.items : favorites ? [...catalog,...feed.items] : catalog;
+  const results = findMemes(query, type, favorites ? saved : undefined,source);
+  const filtered = featured ? featuredMemes : results.slice(0, limit);
   const HeaderIcon = favorites ? Heart : featured ? Flame : LayoutGrid;
   const show = (item: Meme) => {
     inspect(item);
@@ -136,13 +177,15 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
           </Title>
           <div className="collection-actions">
             <MotionButton motion={motion} toggle={toggleMotion} />
-            {home && (
+            {featured && (
               <a className="more-link" href="#library">
-                View all <ArrowRight size={17} />
+                All {results.length} →
               </a>
             )}
           </div>
         </div>
+        {page === 'library' && <CommunityTools feed={feed} community={community}
+          toggle={enabled=>{setCommunity(enabled);reset();}} useMeme={useMeme}/>}
         <div className="library-tools">
           <div className="formats" role="group" aria-label="Media type">
             {filters.map(([value, label, Icon]) => (
@@ -187,7 +230,11 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
           {filtered.map((item) => (
             <article className="tile" key={item.id}>
               <div className="tile-top">
-                <button className="tile-trigger" aria-label={'Preview ' + item.name} onClick={() => show(item)}>
+                <button
+                  className="tile-trigger"
+                  aria-label={'Preview ' + item.name}
+                  onClick={() => show(item)}
+                >
                   <Media item={item} motion={motion} />
                   <span className="tile-tag">
                     {item.type === 'GIF' ? (
@@ -217,7 +264,7 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
             </article>
           ))}
         </div>
-        {results.length === 0 && (
+        {results.length === 0 && (!community || feed.items.length > 0) && (
           <div className="empty" role="status">
             {favorites && !saved.size ? (
               <>
@@ -239,17 +286,11 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
             )}
           </div>
         )}
-        {results.length > filtered.length && (
+        {!featured && results.length > filtered.length && (
           <div className="more">
-            {featured ? (
-              <a className="pill secondary" href="#library">
-                Explore all {results.length} reactions <ArrowRight size={16} />
-              </a>
-            ) : (
-              <button className="pill secondary" onClick={() => setLimit((x) => x + 15)}>
-                Show more
-              </button>
-            )}
+            <button className="pill secondary" onClick={() => setLimit((x) => x + 15)}>
+              Show more
+            </button>
           </div>
         )}
       </section>
@@ -279,6 +320,8 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
                 {sounds[selected.sound][0]}
               </button>
             </div>
+            {selected.credit === 'Community' && <PostAction item={selected} feed={feed}
+              done={()=>{if(saved.has(selected.id))toggleSaved(selected);inspect(null);}}/>}
             {selected.type !== 'Sound' && (
               <small>
                 Sound by <AudioCredit item={selected} />

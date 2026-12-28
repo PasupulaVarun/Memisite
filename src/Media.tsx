@@ -4,6 +4,7 @@ import { type Meme, sounds } from './catalog';
 import { stopSound } from './sound';
 
 export function Credit({ item }: { item: Meme }) {
+  if (item.credit === 'Memisite' || item.credit === 'Community') return <span>{item.credit}</span>;
   if (!item.commons)
     return (
       <a href="https://imgflip.com/" target="_blank" rel="noreferrer">
@@ -31,8 +32,8 @@ export function Credit({ item }: { item: Meme }) {
 export function Media({ item, motion, eager = false }: { item: Meme; motion: boolean; eager?: boolean }) {
   const box = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(eager);
-  const [blocked, setBlocked] = useState(false);
-  const [badLoop, setBadLoop] = useState(false);
+  const [blocked, setBlocked] = useState('');
+  const [badLoop, setBadLoop] = useState('');
   useEffect(() => {
     if (eager || typeof IntersectionObserver === 'undefined') {
       setVisible(true);
@@ -48,7 +49,7 @@ export function Media({ item, motion, eager = false }: { item: Meme; motion: boo
   const stillGif = !animate && item.poster.endsWith('.gif');
   const wave = item.type === 'Sound';
   return (
-    <span className={'media' + (wave ? ' waveform' : '')} ref={box}>
+    <span className={'media' + (wave ? ' waveform' : item.id.startsWith('card-') ? ' caption-card' : '')} ref={box}>
       {wave ? (
         <>
           <AudioLines size={36} />
@@ -63,7 +64,7 @@ export function Media({ item, motion, eager = false }: { item: Meme; motion: boo
             ))}
           </span>
         </>
-      ) : blocked ? (
+      ) : blocked === item.poster ? (
         <span className="media-fallback">
           {item.name}
           <small>Preview unavailable</small>
@@ -71,24 +72,31 @@ export function Media({ item, motion, eager = false }: { item: Meme; motion: boo
       ) : (
         <>
           <img
+            key={item.poster}
             crossOrigin="anonymous"
             src={item.poster}
             alt=""
+            onLoad={(event) => {
+              const im = event.currentTarget;
+              const ratio = im.naturalWidth / im.naturalHeight;
+              im.classList.toggle('full-template', ratio < 0.86 || ratio > 1.62);
+            }}
             decoding="async"
             loading={eager ? 'eager' : 'lazy'}
-            onError={() => setBlocked(true)}
+            onError={() => setBlocked(item.poster)}
             aria-hidden="true"
             className={stillGif ? 'frozen' : ''}
           />
           {stillGif && <Frozen image={item.poster} />}
-          {item.loop && animate && !badLoop && (
+          {item.loop && animate && badLoop !== item.loop && (
             <video
+              key={item.loop}
               src={item.loop}
               muted
               playsInline
               loop
               autoPlay
-              onError={() => setBadLoop(true)}
+              onError={() => setBadLoop(item.loop!)}
               onPlaying={(e) => e.currentTarget.classList.add('moving')}
             />
           )}
@@ -102,6 +110,7 @@ function Frozen({ image }: { image: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const im = new Image();
+    im.crossOrigin = 'anonymous';
     im.onload = () => {
       const c = ref.current;
       if (!c) return;
@@ -131,7 +140,15 @@ export function Favorite({ item, saved, toggle }: { item: Meme; saved: boolean; 
   );
 }
 
-export function Dialog({ children, close, label }: { children: ReactNode; close: () => void; label: string }) {
+export function Dialog({
+  children,
+  close,
+  label,
+}: {
+  children: ReactNode;
+  close: () => void;
+  label: string;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!;
@@ -147,7 +164,7 @@ export function Dialog({ children, close, label }: { children: ReactNode; close:
   return (
     <dialog
       ref={ref}
-      onCancel={close}
+      onCancel={(event)=>{event.preventDefault();close();}}
       aria-label={label}
       onClick={(e) => {
         if (e.target === ref.current) close();

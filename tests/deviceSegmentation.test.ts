@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getDeviceProfile, getInferenceBudget, estimateCanvasRgbaBytes } from '../deviceProfile';
-import { categoryMaskToAlpha } from '../segmentationMask';
+import { categoryMaskToAlpha, personAlpha } from '../segmentationMask';
 import { hasNewVideoFrame, isSegmentationMaskFresh } from '../segmentationRuntime';
 
 test('uses a conservative inference profile for constrained phones', () => {
@@ -60,4 +60,27 @@ test('caps inference rate and frame dimensions to the current device budget', ()
   const capable = getInferenceBudget(getDeviceProfile({ deviceMemory: 8, hardwareConcurrency: 8, width: 1440 }));
   assert.deepEqual(constrained, { maxFps: 8, maxDimension: 384 });
   assert.deepEqual(capable, { maxFps: 18, maxDimension: 720 });
+});
+
+test('soft matte reduces small oscillations but follows fast motion without trails', () => {
+  const make = (n: number, prior?: Uint8ClampedArray) =>
+    personAlpha(new Float32Array(9).fill(n), 3, 3, prior);
+  const low = make(0.5);
+  const high = make(0.55);
+  const stable = make(0.55, low);
+  assert.ok(low[4] > 0 && high[4] < 255);
+  assert.ok(stable[4] > low[4] && stable[4] < high[4]);
+  assert.deepEqual(make(0.02, high), new Uint8ClampedArray(9));
+  assert.deepEqual(make(0.99, low), new Uint8ClampedArray(9).fill(255));
+  assert.deepEqual(make(NaN), new Uint8ClampedArray(9));
+  assert.throws(() => personAlpha(new Float32Array(2), 3, 3));
+});
+
+test('uncertain single-pixel holes and speckles get less weight than coherent edges', () => {
+  const input = new Float32Array(9).fill(0);
+  input[4] = 0.45;
+  assert.equal(personAlpha(input, 3, 3)[4], 0);
+  input.fill(1);
+  input[4] = 0.65;
+  assert.ok(personAlpha(input, 3, 3)[4] > 248);
 });

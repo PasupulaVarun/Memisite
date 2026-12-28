@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { createPersonSegmenter, type SegmentationMask } from './personSegmentation';
 import { getDeviceProfile } from './deviceProfile';
 import { hasNewVideoFrame, SEGMENTATION_INITIAL_MASK_TIMEOUT_MS, SEGMENTATION_MASK_MAX_AGE_MS } from './segmentationRuntime';
@@ -9,6 +9,9 @@ export function usePersonSegmentation(enabled: boolean, videoRef: RefObject<HTML
   const [status, setStatus] = useState<SegmentationStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const latest = useRef<SegmentationMask | null>(null);
+  const active = useRef<Awaited<ReturnType<typeof createPersonSegmenter>> | null>(null);
+  const captureMask = useCallback((still: HTMLCanvasElement) =>
+    active.current?.segment(still, performance.now()) ?? null, []);
 
   useEffect(() => {
     latest.current = null;
@@ -35,6 +38,7 @@ export function usePersonSegmentation(enabled: boolean, videoRef: RefObject<HTML
         return;
       }
       segmenter = instance;
+      active.current = instance;
       const tick = (now: number) => {
         if (cancelled) return;
         const hasFreshFrame = !document.hidden && video.readyState >= 2 && hasNewVideoFrame(video.currentTime, lastVideoTime);
@@ -50,6 +54,7 @@ export function usePersonSegmentation(enabled: boolean, videoRef: RefObject<HTML
               setStatus('ready');
             }
           } catch {
+            active.current = null;
             setError('Person segmentation stopped unexpectedly. The original camera background is still available.');
             setStatus('error');
             segmenter?.close();
@@ -77,6 +82,7 @@ export function usePersonSegmentation(enabled: boolean, videoRef: RefObject<HTML
 
     return () => {
       cancelled = true;
+      active.current = null;
       cancelAnimationFrame(raf);
       segmenter?.close();
       segmenter = null;
@@ -84,5 +90,5 @@ export function usePersonSegmentation(enabled: boolean, videoRef: RefObject<HTML
     };
   }, [enabled, videoRef]);
 
-  return { status, error, latest };
+  return { status, error, latest, captureMask };
 }
