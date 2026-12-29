@@ -1,8 +1,22 @@
-# Memisite 2.0
+# Memisite 2.1
 
 [Open Memisite](https://memisite26.vercel.app/) · [Train your reactions](https://memisite26.vercel.app/#train) · [Live Studio](https://memisite26.vercel.app/#studio) · [Meme library](https://memisite26.vercel.app/#library)
 
 Memisite pairs visible face movements and hand poses with images, silent loops and optional sound effects. It uses React, TypeScript, Vite, MediaPipe Tasks Vision and the Web Audio API. The camera and microphone are never requested on page load.
+
+## New in 2.1
+
+- [Meme Lab](https://memisite26.vercel.app/#lab) edits a square image or single silent video clip. Drag a text or sticker layer on the canvas, or focus the canvas and use arrow keys. Shift moves it farther. Reorder, rotate, resize, duplicate or remove up to 16 layers. Undo and Redo track layer changes. Choose **Fit inside** to see all edges of wide footage.
+- [My Space](https://memisite26.vercel.app/#space) reopens editable Lab projects saved in this browser. It also links to existing favorites, Studio setups, the current profile and effect rules. **Save draft** keeps an unchanged starting point. Changes autosave. **Save a copy** keeps both versions if another tab has edited a draft.
+- [Gesture Lab](https://memisite26.vercel.app/#studio/rules) supports up to 12 rules per local profile. Assign a frame, scene or original meme to one pose, two simultaneous poses, or two gestures in sequence. Try **Smile** together with **Thumbs up** for **Celebration**. A pair can use one face and one hand or two hands. For a sequence, perform the second pose within two seconds and release before repeating the same gesture. Rules use sustained movement and the selected profile’s face thresholds. Turn off Auto reactions to pause custom rules. The older hand shortcuts have their own switch.
+- [Meme library](https://memisite26.vercel.app/#library) ranks names, captions, movement labels, formats and tags. Search runs locally with curated related words and spelling tolerance. Try `తెలుగు college`, `debuging` or `hostel food`. The searchable catalog and the larger shuffled training deck remain separate.
+- [Reaction Arena](https://memisite26.vercel.app/#arena) has three short games. **Guess the Meme** is camera-free with solo and pass-and-play options. **Match the Pose** uses the selected profile for five challenges. **Straight Face** counts 15 seconds with a face in view and checks for a sustained smile. Game scores are temporary. Games never save training examples.
+
+### Media and exporting
+
+Start from a Memisite original, your own supported file, a camera-free demo or a reviewed Studio shot. Local import accepts JPEG, PNG, WebP, MP4, MOV and WebM up to 64 MiB, subject to browser codec support. Images are limited to 40 megapixels. Imports are private to the browser. Community publishing is a separate action.
+
+For a video, scrub the playhead, set Start and End, then set each layer’s Show and Hide times. Play the selected range before exporting. Video export uses WebCodecs and Mediabunny at 1080 × 1080 with about 24 frames per second. Each video is silent and up to 90 seconds long. Only supported encoders appear in the format selector. PNG export is available for images and individual video frames. Browser storage can fill up or be cleared. Export important work before deleting drafts or clearing site data.
 
 ## First 2.0 release
 

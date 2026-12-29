@@ -1,7 +1,7 @@
 {
   "name": "memisite",
   "private": true,
-  "version": "2.0.0-beta.1",
+  "version": "2.1.0-beta.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -34,6 +34,7 @@
     "@seankit/ffmpeg": "9.0.2",
     "@vercel/blob": "3.0.1",
     "lucide-react": "^0.577.0",
+    "mediabunny": "1.66.8",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "sharp": "0.34.5"

@@ -285,6 +285,7 @@ export default function Demo({ initial, settings, useInStudio }: Props) {
               </button>
             )}
           </div>
+          {settings&&<button className="quick-link" onClick={()=>settings.editDemo(item,caption)}>Edit layers in Meme Lab <ArrowUpRight size={16}/></button>}
           <div className="quick-row quick-end">
             <small role="status">
               {notice || (storage ? 'Edits stay in this tab.' : 'Storage blocked. Save before leaving.')}

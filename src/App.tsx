@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useCamera } from '../useCamera';
 import { cameraErrorCopy } from '../cameraMessages';
 import { useVisionTracking } from '../useVisionTracking';
@@ -36,6 +36,10 @@ import { PoseCoach } from './PoseCoach';
 import { readProfile, writeProfile } from './adaptiveProfile';
 import { LiveReactions, type Match, type Sample } from './reactionSample';
 import { FeedbackReport, emptyFeedback } from './FeedbackReport';
+import RulesPanel from './RulesPanel';
+import { RuleMatcher, channels, loadRules, rulesKey, titleFor, actionName, type Rule } from './rules';
+import { currentProfile } from '../poseLearning';
+import { fitThresholds } from './calibration';
 import { stopSound } from './sound';
 
 const workspaceCopy: Record<StudioTab, { title: string }> = {
@@ -107,6 +111,10 @@ export default function App({ settings, initial, initialCaption, initialCue }: {
   const [captureFilename, setCaptureFilename] = useState('');
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<StudioTab>('studio');
+  useLayoutEffect(() => {
+    if (location.hash === '#studio/rules') setActiveTab('gestures');
+    if (location.hash === '#studio/creations') setActiveTab('creations');
+  }, []);
   const [isReviewingCapture, setIsReviewingCapture] = useState(false);
   useEffect(() => {
     panel.current?.scrollTo(0, 0);
@@ -130,6 +138,29 @@ export default function App({ settings, initial, initialCaption, initialCue }: {
     { gesture: 'thumbs-up', effectId: 'face-sticker', enabled: true },
     { gesture: 'raised-hand', effectId: 'meme-caption', enabled: true },
   ]);
+  const [rules,setRules]=useState(()=>loadRules(currentProfile()));
+  const [temporary,setTemporary]=useState(false);
+  const [lastRule,setLastRule]=useState('');
+  const matcher=useRef(new RuleMatcher());
+  const override=useRef<{until:number;targets:Cue[]}|null>(null);
+  function saveRules(next:Rule[]){
+    setRules(next);setLastRule('');
+    try{localStorage.setItem(rulesKey(currentProfile()),JSON.stringify(next));setTemporary(false)}
+    catch{setTemporary(true)}
+  }
+  function runRule(rule:Rule,manual=false) {
+    const [target,id]=rule.action.split('/');
+    if(target==='frame')setFrameId(id==='off'?null:id as FrameId);
+    if(target==='scene'){
+      setFailedScene(null);setVirtualBackgroundEnabled(id!=='off');
+      if(id!=='off')setVirtualBackgroundStyle(id);
+    }
+    if(target==='meme'){
+      const item=byId.get(id);
+      if(item)show(item,rule.join==='then'?rule.second:rule.first,'manual');
+    }
+    setLastRule((manual?'Test · ':titleFor(rule)+' · ')+actionName(rule)+(manual&&target!=='meme'&&!previewLive?' · Start the camera to see it.':''));
+  }
   const isRequesting = state.status === 'requesting-permission';
   const isReady = state.status === 'camera-ready';
   const hasError = state.status === 'error';
@@ -145,12 +176,31 @@ export default function App({ settings, initial, initialCaption, initialCue }: {
     setQuestion(null);
     setDetected(null);
   }, [isReady, auto, isReviewingCapture]);
+  useEffect(()=>{matcher.current=new RuleMatcher();override.current=null},[auto,trackingEnabled,rules,model]);
   const vision = useVisionTracking({
     enabled: trackingEnabled,
     videoRef,
     onFrame: (frame) => {
       if (!auto || capturing || document.querySelector('dialog[open]')) return;
       const result = detector.current.observe(frame, model);
+      if(rules.length){
+        const poses=channels(frame,fitThresholds(model.examples));
+        const hits=matcher.current.observe(rules,poses,frame.timestampMs);
+        for(const rule of hits){
+          runRule(rule);
+          if(rule.action.startsWith('meme/')){
+            override.current={until:frame.timestampMs+500,targets:rule.join==='single'?[rule.first]:[rule.first,rule.second]};
+          }
+        }
+        // The single-pose detector may settle a frame later than the combined rule.
+        // Keep the chosen meme until the trigger is released or a new pose is made.
+        const held=override.current;
+        if(held){
+          if(poses.some(p=>held.targets.includes(p)))held.until=frame.timestampMs+380;
+          if(frame.timestampMs<held.until&&(!result.match||held.targets.includes(result.match.cue)))return;
+          override.current=null;
+        }
+      }
       if (result.question) {
         setMatch(null);
         setQuestion(result.question);
@@ -309,6 +359,7 @@ export default function App({ settings, initial, initialCaption, initialCue }: {
           error={captureError}
           onDownload={handleDownload}
           onRetake={handleRetake}
+          onEdit={()=>settings.editCapture(captureBlob)}
           onReturn={() => setIsReviewingCapture(false)}
         />
       )}
@@ -592,6 +643,7 @@ export default function App({ settings, initial, initialCaption, initialCue }: {
             />
           )}
 
+          {activeTab==='gestures'&&<RulesPanel rules={rules} save={saveRules} tryRule={r=>runRule(r,true)} last={lastRule} temporary={temporary} active={auto&&trackingEnabled}/>}
           {activeTab === 'gestures' && (
             <GestureLab
               enabled={gestureEnabled}

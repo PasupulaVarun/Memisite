@@ -20,14 +20,18 @@ import type { Cue } from '../reactionEngine';
 import type { CaptionSettings } from '../captionConfig';
 import { Gallery } from './Gallery';
 
+import {layer,newProject,type Project} from './project';
+const Lab=lazy(()=>import('./Lab'));
+const MySpace=lazy(()=>import('./MySpace'));
+const Arena=lazy(()=>import('./Arena'));
 const QuickSetup = lazy(() => import('./QuickSetup'));
 const Demo = lazy(() => import('./Demo'));
 const Studio = lazy(() => import('./App'));
 const Training = lazy(() => import('./Training'));
-type Page = 'home' | 'library' | 'favorites' | 'studio' | 'train' | 'demo';
+type Page = 'home' | 'library' | 'favorites' | 'studio' | 'train' | 'demo' | 'lab'|'space'|'arena';
 const getPage = (): Page => {
   const route = location.hash.slice(1).split('/')[0];
-  return route === 'demo' || route === 'train' || route === 'library' || route === 'favorites' || route === 'studio' ? route : 'home';
+  return route === 'lab'||route==='space'||route==='arena'||route === 'demo' || route === 'train' || route === 'library' || route === 'favorites' || route === 'studio' ? route : 'home';
 };
 const favoriteKey = 'memisite:reactions:v1';
 function getSaved(): Set<string> {
@@ -46,6 +50,8 @@ export interface Settings {
   saved: Set<string>;
   toggleSaved: (item: Meme) => void;
   play: (sound: Sound, explicit?: boolean) => void;
+  editCapture: (blob:Blob)=>void;
+  editDemo:(item:Meme,caption:CaptionSettings)=>void;
   useMeme: (item: Meme) => void;
 }
 
@@ -60,6 +66,11 @@ export default function Site() {
   const community = useCommunity(page);
   const [selectedId, setSelectedId] = useState(() => location.hash.split('/')[1]);
   const selected = byId.get(selectedId);
+  const [seed,setSeed]=useState<Project>();
+  const [path,changePath]=useState(()=>location.hash.split('/').slice(1).join('/'));
+  function lab(project:Project){
+    setSeed(project);location.hash='lab/new';
+  }
   const [handoff, setHandoff] = useState<{ id: string; caption: CaptionSettings; cue: Cue } | null>(null);
   const hide = () => {
     setMenu(false);
@@ -67,6 +78,8 @@ export default function Site() {
   };
   useEffect(() => {
     function navigate() {
+      if(getPage()!=='lab')setSeed(undefined);
+      changePath(location.hash.split('/').slice(1).join('/'));
       if (getPage() !== 'studio') setHandoff(null);
       setPage(getPage());
       setSelectedId(location.hash.split('/')[1]);
@@ -122,6 +135,12 @@ export default function Site() {
     play: (clip, explicit) => {
       if (sound || explicit) playSound(clip).catch(onAudioError);
     },
+    editCapture:(blob)=>{
+      const p=newProject();lab({...p,layers:[],name:'Studio shot',source:{title:'Studio shot',file:blob,kind:'image',duration:0}})
+    },
+    editDemo:(m,c)=>{
+      lab({...newProject(m.id),layers:c.text?[{...layer('text',c.text,.5,c.placement==='top'?.14:.86),color:c.color}]:[]})
+    },
     useMeme: (item) => {
       location.hash = 'studio/' + item.id;
     },
@@ -146,9 +165,9 @@ export default function Site() {
             Memisite
           </a>
           <nav className={'site-links' + (menu ? ' expanded' : '')} aria-label="Site navigation">
-            {(['home', 'library', 'train', 'favorites'] as const).map((key, i) => (
-              <a key={key} href={'#' + key} aria-current={page === key ? 'page' : undefined} onClick={hide}>
-                {['Home', 'Meme library', 'Train', 'Favorites'][i]}
+            {(['home', 'library','lab', 'train','arena','space', 'favorites'] as const).map((key, i) => (
+              <a key={key} href={'#' + key} aria-current={page === key ? 'page' : undefined} onClick={e=>{if(key==='lab'&&page==='lab')e.preventDefault();hide()}}>
+                {['Home', 'Meme library', 'Meme Lab', 'Train','Arena', 'My Space', 'Favorites'][i]}
                 {key === 'favorites' && saved.size > 0 && <sup>{saved.size}</sup>}
               </a>
             ))}
@@ -180,7 +199,7 @@ export default function Site() {
           </div>
         </div>
       </header>
-      {page === 'demo' ? (
+      {page==='lab'||page==='space'||page==='arena'?<Suspense fallback={<p className="waiting" role="status">Opening workspace…</p>}>{page==='lab'?<Lab key={path} path={path} seed={seed}/>:page==='arena'?<Arena/>:<MySpace favorites={saved.size}/>}</Suspense>:page === 'demo' ? (
         <Suspense fallback={<p className="waiting" role="status">Opening demo…</p>}>
           <Demo key={selectedId} initial={selected} settings={settings} useInStudio={(item, caption, cue) => {
             setHandoff({ id: item.id, caption, cue });
@@ -205,7 +224,7 @@ export default function Site() {
               {community.status==='loading' ? 'Loading shared meme…' :
                 <>This upload is unavailable. <a href="#studio">Open Studio</a> · <a href="#library">Browse memes</a></>}
             </main>
-          ) : <Studio key={selected?.id} settings={settings} initial={selected}
+          ) : <Studio key={selectedId} settings={settings} initial={selected}
              initialCue={handoff && handoff.id === selectedId ? handoff.cue : undefined}
              initialCaption={handoff && handoff.id === selectedId ? handoff.caption : undefined} />}
         </Suspense>
@@ -221,7 +240,7 @@ export default function Site() {
       <footer className="wrap site-footer">
         <span>
           Memisite <span className="muted">/</span>{' '}
-          {localTest ? '2.0 · Local test' : <a href="https://imgflip.com/" target="_blank" rel="noreferrer">
+          {localTest ? '2.1 · Local test' : <a href="https://imgflip.com/" target="_blank" rel="noreferrer">
             Meme templates via Imgflip
           </a>}
         </span>
@@ -309,6 +328,7 @@ export default function Site() {
                 </a>
                 .
               </p>
+              <p>Meme Lab saves imported files, edits and thumbnails in this browser. Delete a draft in My Space to remove it. Game rounds do not save camera samples or change your training. Effect rules are stored with your local profile.</p>
               <h3>Sound credits</h3>
               <p>Shortened, leveled effects from Wikimedia Commons.</p>
               {Object.keys(sounds).map((id) => (

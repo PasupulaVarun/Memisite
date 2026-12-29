@@ -8,7 +8,7 @@ import {
   PencilLine,
   Clapperboard,
   Flame,
-  GalleryVerticalEnd,
+  GalleryVerticalEnd, Gamepad2, FolderOpen,
   Heart,
   Image,
   LayoutGrid,
@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { catalog, byId, featuredMemes, findMemes, sounds, type Meme, type Format } from './catalog';
+import {categories,type Category} from './search';
 import { cues } from '../reactionEngine';
 import { AudioCredit, Credit, Dialog, Favorite, Media, MotionButton } from './Media';
 import { CommunityTools, PostAction } from './Community';
@@ -111,7 +112,7 @@ function Hero({
       </div>
       <div className="headline">
         <div className="live-kicker">
-          <i /> LIVE MEME CAMERA · 2.0
+          <i /> LIVE MEME CAMERA · 2.1
         </div>
         <h1 id="headline">
           You move.
@@ -150,6 +151,7 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
   const [community, setCommunity] = useState(false);
   const [query, setQuery] = useState('');
   const [type, setType] = useState<Format | 'All'>('All');
+  const [topic,setTopic]=useState<Category>('All');
   const [limit, setLimit] = useState(15);
   const [selected, inspect] = useState<Meme | null>(null);
   const { motion, saved, toggleSaved, play, useMeme } = settings;
@@ -158,7 +160,7 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
   const featured = home && !query && type === 'All';
   const feed = settings.community;
   const source = community ? feed.items : favorites ? [...catalog,...feed.items] : catalog;
-  const results = findMemes(query, type, favorites ? saved : undefined,source);
+  const results = findMemes(query, type, favorites ? saved : undefined,source,topic);
   const filtered = featured ? featuredMemes : results.slice(0, limit);
   const HeaderIcon = favorites ? Heart : featured ? Flame : LayoutGrid;
   const show = (item: Meme) => {
@@ -168,13 +170,18 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
   };
   const reset = () => {
     setQuery('');
-    setType('All');
+    setType('All');setTopic('All');
     setLimit(15);
   };
   const Title = home ? 'h2' : 'h1';
   return (
     <main id="main" tabIndex={-1} className="landing">
       {home && <Hero help={help} inspect={show} motion={motion} />}
+      {home&&<nav className="wrap mobile-work" aria-label="Creative tools">
+        <a href="#lab"><Clapperboard size={19}/> Meme Lab</a>
+        <a href="#arena"><Gamepad2 size={20}/> Arena</a>
+        <a href="#space"><FolderOpen size={18}/> My Space</a>
+      </nav>}
       <section className={'wrap collection' + (home ? '' : ' directory')} aria-label="Meme collection">
         <div className="collection-row">
           <Title>
@@ -212,7 +219,7 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
             <Search size={18} />
             <input
               type="search"
-              placeholder="Search memes…"
+              placeholder={page==='library'?'Search exams, coding, తెలుగు…':'Search memes…'}
               aria-label="Search memes"
               value={query}
               onChange={(e) => {
@@ -227,6 +234,9 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
             )}
           </label>
         </div>
+        {page==='library'&&!community&&<div className="topic-chips" role="group" aria-label="Category">
+          {(['All',...categories] as const).map(c=><button key={c} aria-pressed={topic===c} onClick={()=>{setTopic(c);setLimit(15)}}>{c==='All'?'All topics':c}</button>)}
+        </div>}
         {!featured && results.length > 0 && (
           <p className="results-count" role="status">
             {results.length} {results.length === 1 ? 'result' : 'results'}
@@ -285,6 +295,7 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
               <>
                 <h2>No matches</h2>
                 <p>Try another name, expression or format.</p>
+              {page==='library'&&!community&&<div className="topic-chips">{['debugging','exam','telugu college'].map(s=><button key={s} onClick={()=>{reset();setQuery(s)}}>{s}</button>)}</div>}
                 <button className="pill secondary" onClick={reset}>
                   Clear filters
                 </button>
@@ -321,6 +332,7 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
                 <Camera size={17} />
                 Use in Studio
               </button>
+              {selected.credit==='Memisite' && <a className="pill secondary" href={'#lab/new/'+selected.id}><Clapperboard size={17}/> Edit in Meme Lab</a>}
               {selected.credit === 'Memisite' && selected.poster.endsWith('.webp') && (
                 <a className="pill secondary" href={'#demo/' + selected.id}>
                   <PencilLine size={17} /> Add caption

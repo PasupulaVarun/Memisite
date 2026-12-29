@@ -36,3 +36,13 @@ Quick setup uses temporary movement scores until the user reviews and saves the 
 The four profiles are slots in browser storage. Anyone using the same browser account can select any slot. Use separate browser accounts on shared devices for privacy. The active profile selection uses session storage in the current tab. If site storage is blocked, changes can be kept in memory until the page reloads and clearing may not remove older persisted examples. Clearing site data removes all four profiles.
 
 Train loads linked media from Imgflip, Google and Wikimedia Commons. Their servers receive ordinary network requests, including the requested resource and IP address. Select **Local only** for media hosted on Memisite. The Train page does not query community uploads or send pose information to a service.
+
+## Meme Lab, My Space and games
+
+Meme Lab saves the project name, edit settings, a thumbnail and any imported source file in IndexedDB for this site. Media you import remains in this browser, including any audio and metadata in the original file. Exported videos are silent. Studio captures stay in memory unless you choose to save, share, or edit one and keep a Lab draft.
+
+Anyone who uses this browser profile can open its Lab drafts. The numbered training profiles are separate sets of gesture examples and rules. They do not lock access to drafts. Use **Delete project** in My Space to remove a project's record, thumbnail and local source. Copies are independent. Clearing site data also clears local projects, preferences, training history and saved rules. Downloaded files are separate.
+
+Effect rules save only the chosen triggers, action and switch state. Delete a rule in Gesture Lab. Forgetting training examples leaves these mappings intact. Library ranking is computed locally. Browsing media may still load its images or clips from the hosts described above.
+
+Guess the Meme works without camera access. Match the Pose and Straight Face use the camera after an explicit start. Game rounds read the current profile without writing training examples. Camera frames, round scores and gesture results are not sent to a scoring service. Leaving a camera game releases the stream.
