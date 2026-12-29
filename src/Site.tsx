@@ -27,6 +27,7 @@ const Arena=lazy(()=>import('./Arena'));
 const QuickSetup = lazy(() => import('./QuickSetup'));
 const Demo = lazy(() => import('./Demo'));
 const Studio = lazy(() => import('./App'));
+const Benchmark = lazy(() => import('./Benchmark'));
 const Training = lazy(() => import('./Training'));
 type Page = 'home' | 'library' | 'favorites' | 'studio' | 'train' | 'demo' | 'lab'|'space'|'arena';
 const getPage = (): Page => {
@@ -208,7 +209,7 @@ export default function Site() {
         </Suspense>
       ) : page === 'train' ? (
         <Suspense fallback={<p className="waiting" role="status">Opening training…</p>}>
-          {selectedId === 'setup' ? <QuickSetup /> :
+          {selectedId === 'benchmark' ? <Benchmark /> : selectedId === 'setup' ? <QuickSetup /> :
             <Training key={selectedId} startTesting={selectedId === 'test'} motion={motion} toggleMotion={() => setMotion(!motion)} />}
         </Suspense>
       ) : studio ? (

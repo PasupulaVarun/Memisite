@@ -20,7 +20,7 @@ function scores(rows, key) {
   return {perCue,macroF1:rate(present.reduce((a,v)=>a+(v.f1??0),0),present.length),microF1:rate(2*tp,2*tp+fp+fn)};
 }
 export function evaluate(input) {
-  valid(input && input.schema===1 && Array.isArray(input.devices),'Expected schema 1 and devices array');
+  valid(input && input.schema===2 && Array.isArray(input.devices),'Expected schema 2 and devices array');
   const seen=new Set();
   const devices=input.devices.map(d=>{
     valid(d && typeof d.id==='string' && d.id && !seen.has(d.id),'Device ID missing or duplicated');
@@ -37,18 +37,22 @@ export function evaluate(input) {
         valid(typeof r.id==='string' && r.id && !trialIds.has(r.id),'Trial IDs must be unique within the device');
         trialIds.add(r.id);
         valid(labels.has(r.truth) && labels.has(r.standard) && labels.has(r.personal),'Invalid label');
-        valid(typeof r.triggered==='boolean','Record whether any live reaction fired');
+        valid(labels.has(r.live) && r.triggered === (r.live !== 'none'),'Record the independent live label and consistent trigger flag');
+        valid(typeof r.observed === 'boolean','Record tracking continuity');
         if(r.truth==='none') valid(r.latencyMs===null,'Neutral trials have no latency');
-        else if(r.triggered && r.personal===r.truth) valid(Number.isFinite(r.latencyMs) && r.latencyMs>=0,'Correct live trigger requires measured latency');
+        else if(r.live===r.truth) valid(Number.isFinite(r.latencyMs) && r.latencyMs>=0,'Correct live trigger requires measured latency');
         else valid(r.latencyMs===null,'Unsuccessful trials must have null latency');
       }
       const standard=scores(g.trials,'standard'), personal=scores(g.trials,'personal');
+      const live=scores(g.trials,'live');
+      const misses=g.trials.filter(r=>r.truth!=='none' && !r.triggered).length;
+      const interrupted=g.trials.filter(r=>!r.observed).length;
       const neutral=g.trials.filter(r=>r.truth==='none');
       const latency=g.trials.map(r=>r.latencyMs).filter(v=>v!==null).sort((a,b)=>a-b);
       const falseRate=rate(neutral.filter(r=>r.triggered).length,neutral.length);
       const coverage=cues.every(c=>personal.perCue[c].support>=10) && neutral.length>=100;
       const maxLatency=latency.length?latency.at(-1):null;
-      return {lighting:g.lighting,coverage,trialCount:g.trials.length,neutralCount:neutral.length,standard,personal,neutralFalseTriggerRate:falseRate,latencySamples:latency.length,maxLatencyMs:maxLatency,p95LatencyMs:latency.length?latency[Math.ceil(latency.length*.95)-1]:null,pass:coverage && personal.macroF1>=.9 && personal.microF1>=.9 && falseRate!==null && falseRate<=.02 && maxLatency!==null && maxLatency<=500};
+      return {lighting:g.lighting,coverage,trialCount:g.trials.length,neutralCount:neutral.length,standard,personal,live,misses,interrupted,neutralFalseTriggerRate:falseRate,latencySamples:latency.length,maxLatencyMs:maxLatency,p95LatencyMs:latency.length?latency[Math.ceil(latency.length*.95)-1]:null,pass:coverage && interrupted===0 && live.macroF1>=.9 && live.microF1>=.9 && personal.macroF1>=.9 && personal.microF1>=.9 && falseRate!==null && falseRate<=.02 && maxLatency!==null && maxLatency<=500};
     });
     valid(d.exits.every(x=>typeof x==='boolean'),'Camera exits must record pass/fail');
     valid(d.sessions.every(s=>Number.isFinite(s.minutes)&&s.minutes>=0&&typeof s.crashed==='boolean'),'Invalid session record');
@@ -56,14 +60,23 @@ export function evaluate(input) {
     const long=d.sessions.filter(s=>s.minutes>=30);
     const crashFreeRate=rate(long.filter(s=>!s.crashed).length,long.length);
     const allConditions=conditions.every(c=>names.has(c));
-    return {id:d.id,browserVersion:d.browserVersion,osVersion:d.osVersion,groups,cameraReleaseRate,exitCount:d.exits.length,crashFreeRate,longSessionCount:long.length,pass:allConditions && groups.every(g=>g.pass) && d.exits.length>=10 && cameraReleaseRate===1 && long.length>=1 && d.sessions.every(s=>!s.crashed) && crashFreeRate===1};
+    const reliability=['segmentation','memory','videoExport','visibleTiming'].filter(key=>d.review?.[key]!==true);
+    const physical=d.source==='physical';
+    return {physical, pendingReview:reliability, id:d.id,browserVersion:d.browserVersion,osVersion:d.osVersion,groups,cameraReleaseRate,exitCount:d.exits.length,crashFreeRate,longSessionCount:long.length,pass:physical && !reliability.length && allConditions && groups.every(g=>g.pass) && d.exits.length>=10 && cameraReleaseRate===1 && long.length>=1 && d.sessions.every(s=>!s.crashed) && crashFreeRate===1};
   });
   const missingDevices=requiredDevices.filter(id=>!seen.has(id));
-  return {schema:1,devices,missingDevices,pass:missingDevices.length===0 && devices.every(d=>d.pass)};
+  return {schema:2,devices,missingDevices,pass:missingDevices.length===0 && devices.every(d=>d.pass)};
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   try {
-    const result=evaluate(JSON.parse(readFileSync(process.argv[2],'utf8')));
+    const files=process.argv.slice(2);
+    valid(files.length,'Supply at least one evidence file');
+    const devices=files.flatMap(file=>{
+      const input=JSON.parse(readFileSync(file,'utf8'));
+      valid(input.schema===2 && Array.isArray(input.devices),'Expected schema 2 and devices array');
+      return input.devices;
+    });
+    const result=evaluate({schema:2,devices});
     console.log(JSON.stringify(result,null,2));
     process.exitCode=result.pass?0:1;
   } catch(error) {

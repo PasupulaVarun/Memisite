@@ -245,6 +245,31 @@ export async function createMediaPipeBackend() {return {
             "PASS simulated video stream with mocked tracker, feedback, pinning, photo review, cleanup",
             flush=True,
         )
+        go("train")
+        link("Held-out benchmark")
+        p.get_by_label("OS version").fill("synthetic")
+        p.get_by_label("Browser version").fill("chromium")
+        p.get_by_role("checkbox").last.check()
+        setpose("rest")
+        click("Start camera")
+        click("Record trial")
+        data = json.loads(download("Download benchmark"))
+        device = data["devices"][0]
+        row = device["conditions"][0]["trials"][0]
+        assert data["schema"] == 2 and device["source"] == "synthetic"
+        assert row["observed"] and row["live"] == "none" and row["latencyMs"] is None, row
+        assert "values" not in row and "landmarks" not in row and storage() == {}
+        link("Back to training")
+        off()
+        print("PASS benchmark export, frozen profile and release", flush=True)
+        for cycle in range(10):
+            go("studio")
+            click("Start camera")
+            expect(btn("Stop camera")).to_be_visible()
+            go("home")
+            expect(p.locator(".studio")).to_have_count(0)
+            off()
+        print("PASS 10/10 synthetic Studio exits released all camera tracks", flush=True)
         assert not errors, errors
         assert all(url.startswith((BASE, "blob:", "data:")) for _, url in requests)
         assert not [m for m, url in requests if m != "GET"], [
