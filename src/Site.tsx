@@ -15,14 +15,19 @@ import { byId, isShared, type Meme, type Sound, sounds } from './catalog';
 import { AudioCredit, Dialog, MotionButton } from './Media';
 import { enableSound, playSound, stopSound } from './sound';
 import { useCommunity, type Feed } from './community';
+import { localTest } from './localTest';
+import type { Cue } from '../reactionEngine';
+import type { CaptionSettings } from '../captionConfig';
 import { Gallery } from './Gallery';
 
+const QuickSetup = lazy(() => import('./QuickSetup'));
+const Demo = lazy(() => import('./Demo'));
 const Studio = lazy(() => import('./App'));
 const Training = lazy(() => import('./Training'));
-type Page = 'home' | 'library' | 'favorites' | 'studio' | 'train';
+type Page = 'home' | 'library' | 'favorites' | 'studio' | 'train' | 'demo';
 const getPage = (): Page => {
   const route = location.hash.slice(1).split('/')[0];
-  return route === 'train' || route === 'library' || route === 'favorites' || route === 'studio' ? route : 'home';
+  return route === 'demo' || route === 'train' || route === 'library' || route === 'favorites' || route === 'studio' ? route : 'home';
 };
 const favoriteKey = 'memisite:reactions:v1';
 function getSaved(): Set<string> {
@@ -55,12 +60,14 @@ export default function Site() {
   const community = useCommunity(page);
   const [selectedId, setSelectedId] = useState(() => location.hash.split('/')[1]);
   const selected = byId.get(selectedId);
+  const [handoff, setHandoff] = useState<{ id: string; caption: CaptionSettings; cue: Cue } | null>(null);
   const hide = () => {
     setMenu(false);
     setInfo(null);
   };
   useEffect(() => {
     function navigate() {
+      if (getPage() !== 'studio') setHandoff(null);
       setPage(getPage());
       setSelectedId(location.hash.split('/')[1]);
       hide();
@@ -173,9 +180,17 @@ export default function Site() {
           </div>
         </div>
       </header>
-      {page === 'train' ? (
+      {page === 'demo' ? (
+        <Suspense fallback={<p className="waiting" role="status">Opening demo…</p>}>
+          <Demo key={selectedId} initial={selected} settings={settings} useInStudio={(item, caption, cue) => {
+            setHandoff({ id: item.id, caption, cue });
+            settings.useMeme(item);
+          }} />
+        </Suspense>
+      ) : page === 'train' ? (
         <Suspense fallback={<p className="waiting" role="status">Opening training…</p>}>
-          <Training motion={motion} toggleMotion={() => setMotion(!motion)} />
+          {selectedId === 'setup' ? <QuickSetup /> :
+            <Training key={selectedId} startTesting={selectedId === 'test'} motion={motion} toggleMotion={() => setMotion(!motion)} />}
         </Suspense>
       ) : studio ? (
         <Suspense
@@ -190,7 +205,9 @@ export default function Site() {
               {community.status==='loading' ? 'Loading shared meme…' :
                 <>This upload is unavailable. <a href="#studio">Open Studio</a> · <a href="#library">Browse memes</a></>}
             </main>
-          ) : <Studio key={selected?.id} settings={settings} initial={selected} />}
+          ) : <Studio key={selected?.id} settings={settings} initial={selected}
+             initialCue={handoff && handoff.id === selectedId ? handoff.cue : undefined}
+             initialCaption={handoff && handoff.id === selectedId ? handoff.caption : undefined} />}
         </Suspense>
       ) : (
         <Gallery
@@ -204,9 +221,9 @@ export default function Site() {
       <footer className="wrap site-footer">
         <span>
           Memisite <span className="muted">/</span>{' '}
-          <a href="https://imgflip.com/" target="_blank" rel="noreferrer">
+          {localTest ? '2.0 · Local test' : <a href="https://imgflip.com/" target="_blank" rel="noreferrer">
             Meme templates via Imgflip
-          </a>
+          </a>}
         </span>
         <button onClick={() => setInfo('privacy')}>
           <ShieldCheck size={16} /> Privacy &amp; credits
@@ -222,6 +239,7 @@ export default function Site() {
           {info === 'help' ? (
             <div className="guide">
               <h2>How it works</h2>
+              <p>Want to create without a camera? <a href="#demo" onClick={hide}>Try the demo</a> to choose a reaction, edit a caption and download a PNG.</p>
               <div>
                 <Camera />
                 <p>
@@ -239,10 +257,10 @@ export default function Site() {
               <div>
                 <Smile />
                 <p>
-                  <strong>Make it yours</strong>Pin a meme, add a caption or switch on sounds. Capture a still
-                  photo and review it before saving.
+                  <strong>Make it yours</strong>Choose a trigger in the demo or pin a meme in Studio. Add a caption and review your shot before saving.
                 </p>
               </div>
+              <p>Missed a pose? <a href="#train/setup" onClick={hide}>Try quick setup</a> to teach Studio your movements.</p>
               <a className="pill primary" href="#studio" onClick={hide}>
                 <Sparkles size={18} /> Try Studio
               </a>
@@ -252,22 +270,24 @@ export default function Site() {
               <h2>Privacy &amp; credits</h2>
               <p>
                 Your camera starts only when you press Start camera. Face and hand tracking runs on this
-                device. Camera frames and tracking data stay in your browser. Training and Correct match save
+                device. Camera frames and tracking data stay in your browser. Training and confirmed corrections save
                 movement scores in the selected local profile. Other people using this browser can switch profiles.
-                Use Forget examples to clear the selected profile. Leaving Train also stops your camera.
+                Use Forget examples to clear the selected profile. Quick setup holds scores in memory until you choose Save or leave setup. Leaving Train stops your camera.
               </p>
-              <p>
+              {localTest ? <p>This test build uses bundled media. Community uploads and publishing are disabled.</p> : <p>
                 Publish to community shares the file you choose, its title and pose with everyone.
                 We process the file on the server and save a re-encoded copy without audio. Keep
                 this browser’s site data to remove posts. Reports and upload limits use network identifiers
                 stored as keyed hashes. Other people can save copies of public posts.
-              </p>
+              </p>}
               <p>
                 Reviewing a photo, leaving Studio or hiding this tab stops the camera. Photos stay in memory
                 until you retake or leave Studio. Favorites, presets and saved setups use this browser’s local
-                storage.
+                storage. The demo remembers your artwork, trigger and caption in this tab. Reset clears that draft.
+                Reaction timing and one previous training version stay in this browser. Forget examples clears both.
+                Feedback counts last for this Studio visit. A diagnostic report downloads only when you ask for it.
               </p>
-              <p>
+              {!localTest && <p>
                 <a href="https://imgflip.com/" target="_blank" rel="noreferrer">
                   Imgflip
                 </a>{' '}
@@ -277,7 +297,7 @@ export default function Site() {
                 </a>{' '}
                 host media. Train also loads animated Noto Emoji from Google. Like other web requests, these may share your IP address and requested media with
                 the host. The cards include links to their sources. GIF templates may play as silent videos.
-              </p>
+              </p>}
               <p>
                 Background photography from{' '}
                 <a href="https://unsplash.com/" target="_blank" rel="noreferrer">

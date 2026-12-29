@@ -4,6 +4,8 @@ import {
   AudioLines,
   Camera,
   CirclePlay,
+  CircleHelp,
+  PencilLine,
   Clapperboard,
   Flame,
   GalleryVerticalEnd,
@@ -67,7 +69,7 @@ function Hero({
         <i />
       </div>
       <div className="hero-art" ref={art}>
-        {['4t0m5', '4bd1a0', '1h7in3', '4tfpox'].map((id, index) => {
+        {['animals-01', 'clay-06', 'animals-02', 'campus-05'].map((id, index) => {
           const item = byId.get(id)!;
           return (
             <div key={id} className={'float float-' + index}>
@@ -109,7 +111,7 @@ function Hero({
       </div>
       <div className="headline">
         <div className="live-kicker">
-          <i /> LIVE MEME CAMERA
+          <i /> LIVE MEME CAMERA · 2.0
         </div>
         <h1 id="headline">
           You move.
@@ -122,18 +124,22 @@ function Hero({
           </em>
         </h1>
         <p>
-          Make a face. Get a meme.
-          <br /> Add stickers and save the shot.
+          Smile, wink or wave to trigger a meme.
+          <br /> Add a caption and save your shot.
         </p>
         <div className="splash-actions">
           <a className="pill primary" href="#studio">
             <Camera size={21} strokeWidth={2.3} />
-            Try live camera
+            Live camera
           </a>
-          <button className="pill secondary" onClick={help}>
+          <a className="pill secondary" href="#demo">
             <CirclePlay size={20} />
-            How it works
-          </button>
+            Try demo
+          </a>
+        </div>
+        <div className="demo-note">
+          No camera needed for the demo
+          <button onClick={help}><CircleHelp size={15}/> How it works</button>
         </div>
       </div>
     </section>
@@ -315,6 +321,11 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
                 <Camera size={17} />
                 Use in Studio
               </button>
+              {selected.credit === 'Memisite' && selected.poster.endsWith('.webp') && (
+                <a className="pill secondary" href={'#demo/' + selected.id}>
+                  <PencilLine size={17} /> Add caption
+                </a>
+              )}
               <button className="pill secondary" onClick={() => play(selected.sound, true)}>
                 <AudioLines size={17} />
                 {sounds[selected.sound][0]}

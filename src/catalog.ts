@@ -1,3 +1,4 @@
+import { localTest } from './localTest';
 import { cues, type Cue } from '../reactionEngine';
 import { originals } from './originals';
 
@@ -239,7 +240,10 @@ const classics: Meme[] = [
   },
 ];
 
-export const featuredMemes = classics.slice(0, 10);
+export const featuredMemes = [
+  'campus-01', 'animals-02', 'clay-06', 'animals-14', 'campus-04',
+  'clay-10', 'campus-21', 'animals-05', 'clay-15', 'animals-20',
+].map(id => originals.find(item => item.id === id)!);
 export const visuals = [...classics, ...originals];
 export const soundCards: Meme[] = (Object.keys(sounds) as Sound[]).map((sound) => {
   const [name, commons, credit] = sounds[sound];
@@ -256,7 +260,11 @@ export const soundCards: Meme[] = (Object.keys(sounds) as Sound[]).map((sound) =
     credit,
   };
 });
-const existing = [...classics, ...soundCards];
+const existing = localTest
+  ? [...classics.filter(m => m.poster.startsWith('/media/')), ...soundCards.map(m => ({
+      ...m, poster: originals.find(item => item.cue === m.cue)!.poster,
+    }))]
+  : [...classics, ...soundCards];
 export const catalog: Meme[] = [];
 for (let i = 0; i < Math.max(existing.length, originals.length); i++) {
   if (existing[i]) catalog.push(existing[i]);
@@ -279,6 +287,11 @@ export const defaultPicks: Record<Cue, string> = {
   point: '1tkjq9',
   love: '8d317n',
 };
+if (localTest) {
+  for (const cue of Object.keys(defaultPicks) as Cue[]) {
+    defaultPicks[cue] = originals.find(m => m.cue === cue && m.poster.endsWith('.webp'))!.id;
+  }
+}
 export function isShared(id: unknown): id is string {
   return typeof id === 'string' && /^shared-[a-f0-9]{32}$/.test(id);
 }

@@ -31,8 +31,11 @@ const handLabels = new Map<string, Cue>([
   ['ILoveYou', 'love'],
 ]);
 
+export const faceThresholds = { smile: 0.51, surprise: 0.45, brow: 0.54, pout: 0.64 };
+export type FaceThresholds = typeof faceThresholds;
+
 /** Read visible movement only. No identity, mood or demographic inference. */
-export function readCue(frame: TrackingResult, holding: Cue | null = null): Cue | null {
+export function readCue(frame: TrackingResult, holding: Cue | null = null, thresholds: FaceThresholds = faceThresholds): Cue | null {
   if (!(frame.frameWidth > 0 && frame.frameHeight > 0)) return null;
   // Favor a sustained gesture when hands cross. Handedness confidence is not pose confidence.
   let best: Cue | null = null;
@@ -82,8 +85,8 @@ export function readCue(frame: TrackingResult, holding: Cue | null = null): Cue 
     Math.abs(blink[0] - blink[1]) > 0.42
   )
     return 'wink';
-  if (b.jawOpen > gate('surprise', 0.45) && (smile < 0.62 || b.jawOpen > 0.7)) return 'surprise';
-  if (b.mouthPucker > gate('pout', 0.64) && smile < 0.35) return 'pout';
+  if (b.jawOpen > gate('surprise', thresholds.surprise) && (smile < 0.62 || b.jawOpen > 0.7)) return 'surprise';
+  if (b.mouthPucker > gate('pout', thresholds.pout) && smile < 0.35) return 'pout';
   const p = face.landmarks;
   if (p[33] && p[263] && p[1]) {
     const dx = (p[263].x - p[33].x) * frame.frameWidth;
@@ -97,10 +100,10 @@ export function readCue(frame: TrackingResult, holding: Cue | null = null): Cue 
       if (Math.abs(nx * dx + ny * dy) / (span * span) > gate('turn', 0.29)) return 'turn';
     }
   }
-  if (smile >= gate('smile', 0.51) && Math.min(b.mouthSmileLeft, b.mouthSmileRight) > 0.22) return 'smile';
+  if (smile >= gate('smile', thresholds.smile) && Math.min(b.mouthSmileLeft, b.mouthSmileRight) > 0.22) return 'smile';
   if (
     Math.max(b.browInnerUp ?? 0, ((b.browOuterUpLeft ?? 0) + (b.browOuterUpRight ?? 0)) / 2) >
-    gate('brow', 0.54)
+    gate('brow', thresholds.brow)
   )
     return 'brow';
   return null;
@@ -130,7 +133,7 @@ export class ReactionEngine {
     return this.update(refine ? refine(cue) : cue, frame.timestampMs);
   }
 
-  update(cue: Cue | null, time: number): Cue | null {
+  update(cue: Cue | null, time: number, holdMs?: number, stable = true): Cue | null {
     if (!Number.isFinite(time) || time <= this.lastFrame) return null;
     if (time - this.lastFrame > 650) this.last = null;
     this.lastFrame = time;
@@ -169,7 +172,8 @@ export class ReactionEngine {
       time - this.lastFire < 480 ||
       time - (this.firedAt.get(cue) ?? -Infinity) < 1150 ||
       this.hits < (cue === 'wink' ? 2 : 3) ||
-      time - this.since < (cue === 'wink' ? 145 : 230)
+      !stable ||
+      time - this.since < (holdMs ?? (cue === 'wink' ? 145 : 230))
     )
       return null;
     this.last = cue;

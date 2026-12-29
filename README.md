@@ -1,8 +1,26 @@
-# Memisite
+# Memisite 2.0
 
 [Open Memisite](https://memisite26.vercel.app/) · [Train your reactions](https://memisite26.vercel.app/#train) · [Live Studio](https://memisite26.vercel.app/#studio) · [Meme library](https://memisite26.vercel.app/#library)
 
 Memisite pairs visible face movements and hand poses with images, silent loops and optional sound effects. It uses React, TypeScript, Vite, MediaPipe Tasks Vision and the Web Audio API. The camera and microphone are never requested on page load.
+
+## First 2.0 release
+
+Use [Try demo](https://memisite26.vercel.app/#demo) to create a 1080 × 1080 PNG with any of 75 original illustrations or photos. Pick a gesture under **Trigger in Studio** or leave it on Auto for the artwork’s default. The tab draft survives a refresh. **Use in Studio** carries the artwork, pose mapping and caption into the live editor. No camera starts during that transition.
+
+[Quick setup](https://memisite26.vercel.app/#train/setup) guides you through a resting face, a smile and a thumbs up. Skip any pose. Review the selections before saving. **Undo** rolls back the entire setup. If the camera is unavailable, the demo still works.
+
+In Studio, steady multi-frame movement scores drive both the displayed reaction and its feedback. Conflicting personal votes with similar scores produce an optional label prompt and no new reaction. **Reaction speed** defaults to Balanced. Quick and Steady adjust the minimum hold. Feedback can tune each gesture separately. **Feedback & diagnostics** exports a local report. In Train, **Test breakdown** compares micro-averaged gesture precision, recall and F1, neutral false triggers, misses, wrong labels and abstentions. [Test new poses](https://memisite26.vercel.app/#train/test) to see per-pose counts and download a JSON summary. See [local testing](docs/local-test.md).
+
+The normal dev and build commands retain the CDN and community integrations. To prepare an isolated test folder, run the following from an installed checkout with prepared vision assets.
+
+```sh
+npx --no-install vite build --mode localtest --outDir dist/test/site
+cp scripts/start-local.mjs dist/test/start.mjs
+node dist/test/start.mjs
+```
+
+To build the standalone camera-free editor, run `node scripts/build-demo.mjs dist/Memisite-2.0-Demo.html`.
 
 ## Try it
 
@@ -17,15 +35,16 @@ Memisite pairs visible face movements and hand poses with images, silent loops a
 1. Open **Train** and choose a profile. Profile 1 uses existing Studio corrections. Use **Local only** to avoid loading third-party cards. Each shuffled collection shows one item at a time. Skip discards the pending example.
 2. Press **Start camera**. Hold a face movement or hand gesture briefly. The app freezes a set of movement scores while the camera preview stays live. Choose **Confirm & next** or **Correct pose**. For a missed pose or a false trigger, use **Capture pose** and choose its label or **No reaction**. Relax before repeating a gesture.
 3. Try a few variations of each difficult pose and some neutral examples. Start **Test** and manually capture new poses. Label each one before the app reveals either guess. The counts compare correct personal and default predictions against your answers in this test. No test poses are saved. A few repeats of the same pose cannot establish real-world accuracy.
-4. Open **Studio** and enable **Auto reactions**. It uses the selected profile in this tab. **Undo** reverses the last edit within the training view. **Forget examples** removes the selected profile’s stored examples after confirmation.
+4. Open **Studio** and enable **Auto reactions**. It uses the selected profile in this tab. **Undo** swaps the current and previous versions in Train or Studio. **Forget examples** removes the selected profile’s stored examples after confirmation.
 
 The training deck contains 2,154 images, 567 GIFs or GIF-format loops and 19 videos. It includes 152 items hosted under /media/. Remote entries can change or become unavailable. See [sources](docs/media.md). Testing and training use the existing browser-based MediaPipe models. No hosted inference or separate API key is required.
 
 ## Personal learning and community uploads
 
-- In Studio, start the camera with **Auto reactions** enabled. Choose **Correct match** to label the movement that produced the last reaction, even if you have moved since. Choose **No reaction** to suppress an unwanted trigger. Use **Teach current pose** for a movement the app missed. **Undo** reverses the latest example and **Forget examples** clears all of them.
-- The classifier in `poseLearning.ts` learns from explicit labels. It compares facial expression scores, head angles, hand poses and finger extension. Each class contributes its three closest neighbors with diminishing weights. A distance gate and a margin between the top two classes defer uncertain predictions to the default rules. At capacity the model replaces a redundant example to preserve less common poses. Each local profile holds up to 24 examples for each of 14 cues and a neutral class. Studio still requires sustained poses and applies cooldowns.
-- In Train, `src/reactionSample.ts` calculates a median from a rolling window of distinct frames, rejects stale observations and changing poses, and compares the two classifiers on the same burst. The score measures pose classification, excluding Studio cooldowns and meme selection.
+- In Studio, start the camera with **Auto reactions** enabled. Choose **Wrong pose** to label the movement that produced the last reaction, even if you have moved since. Choose **No gesture** to suppress an unwanted trigger. **Too slow** shortens that cue’s hold without changing a label. Use **Teach current pose** for a movement the app missed. **Undo** reverses the latest example and **Forget examples** clears all of them.
+- The classifier in `poseLearning.ts` learns from explicit labels. It compares facial expression scores, head angles, hand poses and finger extension. Each class contributes its three closest neighbors with diminishing weights. A distance gate defers unfamiliar poses to the default rules. When two strong personal labels compete closely, Studio and Train abstain. At capacity the model replaces a redundant example to preserve less common poses. Each local profile holds up to 24 examples for each of 14 cues and a neutral class. Studio still requires sustained poses and applies cooldowns.
+- When a personal vote falls back to rules, `src/calibration.ts` can adjust the smile, mouth opening, lip pucker and eyebrow thresholds. Only confirmed face-only examples with a separation of at least 0.18 between resting and deliberate scores qualify. The change is capped at 0.06 for a single pair or 0.12 with more evidence. The default comparison always uses the original rules. These bounds are heuristics and need device testing.
+- In Studio and Train, `src/reactionSample.ts` calculates a median from a rolling window of distinct frames, rejects stale observations and changing poses, and compares the two classifiers on the same burst. The score measures pose classification, excluding Studio cooldowns and meme selection.
 - [Meme Matcher](https://github.com/kristelTech/make_me_a_meme) informed the use of weighted face and hand features. Memisite keeps the existing browser-based MediaPipe pipeline and learns a personal mapping on top of it.
 - In **Meme library** or **Studio → Memes**, choose **Upload meme**. Pick a file, add a title and pose, review the public-sharing notice and publish. **Community** shows other people's posts. Use a shared card in Studio, favorite it or report it from its preview. The publishing browser can delete its uploads.
 - The service re-encodes still images as JPEGs and motion as silent MP4s up to eight seconds. Browsers can select files up to 64 MB. Files over 4 MB require local compression and a compatible browser codec. See [setup](docs/setup.md) for quotas and local testing.

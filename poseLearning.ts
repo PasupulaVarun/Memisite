@@ -62,8 +62,10 @@ const clamp = (x: number) => Math.round(Math.min(1, Math.max(0, Number.isFinite(
 /** Compact expression/pose features only. Never retain pixels, face meshes or absolute positions. */
 export function describePose(frame: TrackingResult): number[] | null {
   const { frameWidth: w, frameHeight: h } = frame;
-  if (!(w > 0 && h > 0) || frame.faces.length > 1) return null;
+  if (!(w > 0 && h > 0) || !Number.isFinite(w + h) || frame.faces.length > 1) return null;
   const f = frame.faces[0];
+  // Invalid tracker output is missing evidence. Clamping NaNs to zero would train a false neutral.
+  if (f?.shapes && faceKeys.some(key => key in f.shapes! && !Number.isFinite(f.shapes![key]))) return null;
   const p = f?.landmarks;
   const a = p?.[33],
     b = p?.[263],
@@ -71,6 +73,7 @@ export function describePose(frame: TrackingResult): number[] | null {
   let tilt = 0,
     turn = 0;
   if (a && b && n) {
+    if (![a, b, n].every(point => Number.isFinite(point.x) && Number.isFinite(point.y))) return null;
     const dx = (b.x - a.x) * w,
       dy = (b.y - a.y) * h,
       span = Math.hypot(dx, dy);
@@ -83,8 +86,11 @@ export function describePose(frame: TrackingResult): number[] | null {
   const face = !!f && (p.length ? !!visibleEyes : !!f.shapes && Object.keys(f.shapes).length > 0);
   const hand = frame.hands
     .filter(
-      ({ landmarks: l }) =>
-        l.length >= 21 && Math.hypot((l[0].x - l[9].x) * w, (l[0].y - l[9].y) * h) >= 0.05 * Math.min(w, h),
+      ({ landmarks: l, gesture }) =>
+        l.length >= 21 && [0, 4, 8, 9, 12, 16, 20].every(i =>
+          Number.isFinite(l[i]?.x) && Number.isFinite(l[i]?.y)) &&
+        (!gesture || Number.isFinite(gesture.score) && gesture.score >= 0 && gesture.score <= 1) &&
+        Math.hypot((l[0].x - l[9].x) * w, (l[0].y - l[9].y) * h) >= 0.05 * Math.min(w, h),
     )
     .sort((x, y) => (y.gesture?.score ?? 0) - (x.gesture?.score ?? 0));
   if (!face && !hand.length) return null;
@@ -243,8 +249,13 @@ export function train(rows: Example[], example: Example) {
 }
 
 /** Local, class-balanced nearest neighbours. Duplicated poses cannot outvote a close correction. */
-export function personalize(values: number[] | null, baseline: Cue | null, rows: Example[]): Cue | null {
-  if (!values || !rows.length) return baseline;
+export interface PoseDecision {
+  cue: Cue | null;
+  source: 'default' | 'personal' | 'conflict' | 'missing';
+}
+export function classifyPose(values: number[] | null, baseline: Cue | null, rows: Example[]): PoseDecision {
+  if (!values) return { cue: null, source: 'missing' };
+  if (!rows.length) return { cue: baseline, source: 'default' };
   const near = new Map<Label, number[]>();
   for (const row of rows) {
     const d = distance(values, row, baseline);
@@ -260,6 +271,13 @@ export function personalize(values: number[] | null, baseline: Cue | null, rows:
     score: ds.reduce((sum, d, i) => sum + Math.exp(-d / 0.027) * [1, 0.32, 0.16][i], 0),
   })).sort((a, b) => b.score - a.score);
   const [first, second] = votes;
-  if (!first || first.score < 0.22 || first.score < (second?.score ?? 0) * 1.5) return baseline;
-  return first.label === 'none' ? null : first.label;
+  if (!first || first.score < 0.22) return { cue: baseline, source: 'default' };
+  if (second && first.score < second.score * 1.5) return { cue: null, source: 'conflict' };
+  return { cue: first.label === 'none' ? null : first.label, source: 'personal' };
+}
+
+// Compatibility for callers that explicitly want the original rules as a tie-breaker.
+export function personalize(values: number[] | null, baseline: Cue | null, rows: Example[]): Cue | null {
+  const decision = classifyPose(values, baseline, rows);
+  return decision.source === 'conflict' || decision.source === 'missing' ? baseline : decision.cue;
 }

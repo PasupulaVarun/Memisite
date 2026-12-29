@@ -169,6 +169,6 @@ export function ReactionOverlay({ item, motion }: { item: Meme; motion: boolean 
     </div>
   );
 }
-export function initialChoices(item?: Meme): Choices {
-  return item ? { ...defaultPicks, [item.cue]: item.id } : { ...defaultPicks };
+export function initialChoices(item?: Meme, trigger?: Cue): Choices {
+  return item ? { ...defaultPicks, [trigger ?? item.cue]: item.id } : { ...defaultPicks };
 }

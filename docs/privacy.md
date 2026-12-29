@@ -13,7 +13,11 @@ The site downloads models, fonts and media. Models are prepared at build time an
 
 ## Personal learning
 
-Correct match and Teach current pose save a small set of numbers that describe the movement you labeled. Examples are local to this browser. They contain no raw images, video frames or full landmark lists. Forget examples clears the saved model. Examples do not travel with exported Studio setups.
+Correct, Wrong pose, No gesture and Teach current pose save a small set of numbers that describe the movement you labeled. Examples are local to this browser. They contain no raw images, video frames or full landmark lists. Too slow adjusts the required hold without saving a pose. Profile timing and one previous model version are stored locally so you can undo changes across views. Forget examples clears the selected profile’s examples, timing and previous version. Examples do not travel with exported Studio setups.
+
+## Demo and feedback
+
+The camera-free demo uses tab storage for the selected artwork, trigger, caption text, color and placement. Reset removes that draft. The Studio feedback panel counts actions in memory for the current visit. Download report creates a JSON file on the device with these counts, a topic, camera status and optional notes. The diagnostics checkbox adds inference speed, screen size category and secure-context status. No images, landmarks, movement examples or identifiers are included automatically. Review your notes before sharing the file. Memisite does not submit feedback to a server.
 
 ## Public posts
 
@@ -26,6 +30,8 @@ Reporting hides a post locally. Two distinct network reports hide it from the pu
 ## Train
 
 Train starts video only after **Start camera**. Leaving the training page, switching profiles or hiding the tab stops the camera. A captured example is a temporary set of movement scores. The preview remains live while a guess is reviewed. Confirmation or correction stores a label and rounded scores, never the associated card or camera frame. Test compares guesses in memory without adding examples. Skip, Retake and browsing do not teach the model.
+
+Quick setup uses temporary movement scores until the user reviews and saves the selected steps. Skipped poses are discarded. The camera stops when the review starts. Saving creates one revision. Confirmed examples can adjust facial movement thresholds. Test results reset on a mode or profile change and on reload. Download results exports aggregate metrics and counts grouped by the chosen label, without raw movements, profile names, photos or individual trial records.
 
 The four profiles are slots in browser storage. Anyone using the same browser account can select any slot. Use separate browser accounts on shared devices for privacy. The active profile selection uses session storage in the current tab. If site storage is blocked, changes can be kept in memory until the page reloads and clearing may not remove older persisted examples. Clearing site data removes all four profiles.
 
