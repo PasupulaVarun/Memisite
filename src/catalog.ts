@@ -1,5 +1,6 @@
 import { localTest } from './localTest';
-import { cues, type Cue } from '../reactionEngine';
+import type { Cue } from '../reactionEngine';
+import { searchMedia, type Category } from './search';
 import { originals } from './originals';
 
 export const sounds = {
@@ -295,12 +296,6 @@ if (localTest) {
 export function isShared(id: unknown): id is string {
   return typeof id === 'string' && /^shared-[a-f0-9]{32}$/.test(id);
 }
-export function findMemes(query: string, type: Format | 'All', saved?: Set<string>, source: Meme[] = catalog) {
-  const words = query.trim().toLowerCase().split(/\s+/);
-  return source.filter((item) => {
-    if (saved && !saved.has(item.id)) return false;
-    if (type !== 'All' && type !== item.type) return false;
-    const keywords = [item.name, cues[item.cue], item.tags, item.type].join(' ').toLowerCase();
-    return words.every((word) => keywords.includes(word));
-  });
+export function findMemes(query: string,type:Format|'All',saved?:Set<string>,source:Meme[]=catalog,category:Category='All'){
+  return searchMedia(source,query,type,saved,category)
 }

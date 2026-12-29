@@ -43,3 +43,9 @@ python -m pip install playwright
 python -m playwright install chromium
 python tests/browser_v2.py
 ```
+
+### Workspace checks for 2.1
+
+With the same local server and Playwright environment, run `python tests/browser_milestone.py` from the repository root. For a Chromium binary with H.264 playback and VP8 encoding, set `CHROMIUM_PATH` to the executable. Install ffprobe to check decoded stream dimensions, frame timestamps and the selected duration. The script checks MP4 export when the browser offers it.
+
+The checks exercise real canvas dragging, file input, IndexedDB, reopening, cross-tab conflicts, PNG export, a trimmed video, local search and ten quiz turns. Studio and Arena use simulated camera frames and synthetic tracking scores for repeatability. Physical-device accuracy, performance, storage behavior and export compatibility still require direct tests.

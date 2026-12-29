@@ -87,7 +87,7 @@ export function useCommunity(page: string) {
     }
   }, [replace]);
   useEffect(() => {
-    if (localTest || page === 'home' || page === 'train' || page === 'demo') return;
+    if (localTest || page==='lab' || page==='arena' || page==='space' || page === 'home' || page === 'train' || page === 'demo') return;
     void refresh();
     window.addEventListener('focus', refresh);
     return () => {

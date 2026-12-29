@@ -138,7 +138,7 @@ with sync_playwright() as pw:
         p.evaluate("window.rejectCamera=false")
         assert storage() == {}
         print("PASS skipped setup and camera permission recovery", flush=True)
-        expect(p.get_by_text("2.0 · Local test", exact=False)).to_be_attached()
+        expect(p.get_by_text("· Local test", exact=False)).to_be_attached()
         # In-memory movement fixture exercises the simulated camera stream and tracking loop with deterministic scores.
         p.route(
             "**/mediapipeBackend.ts*",

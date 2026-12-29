@@ -8,11 +8,12 @@ interface Props {
   filename: string;
   error: string | null;
   onDownload: () => Promise<boolean>;
+  onEdit:()=>void;
   onRetake: () => void;
   onReturn: () => void;
 }
 
-export function CaptureReview({ src, blob, filename, error, onDownload, onRetake, onReturn }: Props) {
+export function CaptureReview({ src, blob, filename, error, onDownload,onEdit, onRetake, onReturn }: Props) {
   const [notice, setNotice] = useState('');
   const primary = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -36,6 +37,7 @@ export function CaptureReview({ src, blob, filename, error, onDownload, onRetake
           <Download size={19} />
           Download PNG
         </button>
+        <button className="pill secondary" onClick={onEdit}>Edit in Meme Lab</button>
         {canShareCapture(blob, filename) && (
           <button
             className="pill secondary"

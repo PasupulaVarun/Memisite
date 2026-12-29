@@ -12,7 +12,7 @@ const phaseCopy:Record<GestureStatus['phase'],string>={searching:'Waiting for ge
 export function GestureControls({enabled,onEnabledChange,mappings,onMappingChange,statuses,trackingLost,trackingReady,onManualActivate}:Props){
   return <section className="gesture-controls" aria-labelledby="gesture-controls-title">
     <div className="gesture-controls__heading">
-      <div><h2 id="gesture-controls-title">Gesture triggers</h2><p>Use a hand gesture to activate an effect.</p></div>
+      <div><h2 id="gesture-controls-title">Gesture triggers</h2><p>Optional hand shortcuts run independently of effect rules.</p></div>
       <label className="switch-label"><input type="checkbox" checked={enabled} onChange={(e)=>onEnabledChange(e.target.checked)}/><span>{enabled?'Enabled':'Disabled'}</span></label>
     </div>
     <p className="gesture-controls__note">Hold a gesture steady to activate it once. Release it to trigger again. Tune sensitivity and timing in Gesture Lab.</p>
