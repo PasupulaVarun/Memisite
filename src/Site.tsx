@@ -18,10 +18,11 @@ import { useCommunity, type Feed } from './community';
 import { Gallery } from './Gallery';
 
 const Studio = lazy(() => import('./App'));
-type Page = 'home' | 'library' | 'favorites' | 'studio';
+const Training = lazy(() => import('./Training'));
+type Page = 'home' | 'library' | 'favorites' | 'studio' | 'train';
 const getPage = (): Page => {
   const route = location.hash.slice(1).split('/')[0];
-  return route === 'library' || route === 'favorites' || route === 'studio' ? route : 'home';
+  return route === 'train' || route === 'library' || route === 'favorites' || route === 'studio' ? route : 'home';
 };
 const favoriteKey = 'memisite:reactions:v1';
 function getSaved(): Set<string> {
@@ -138,9 +139,9 @@ export default function Site() {
             Memisite
           </a>
           <nav className={'site-links' + (menu ? ' expanded' : '')} aria-label="Site navigation">
-            {(['home', 'library', 'favorites'] as const).map((key, i) => (
+            {(['home', 'library', 'train', 'favorites'] as const).map((key, i) => (
               <a key={key} href={'#' + key} aria-current={page === key ? 'page' : undefined} onClick={hide}>
-                {['Home', 'Meme library', 'Favorites'][i]}
+                {['Home', 'Meme library', 'Train', 'Favorites'][i]}
                 {key === 'favorites' && saved.size > 0 && <sup>{saved.size}</sup>}
               </a>
             ))}
@@ -172,7 +173,11 @@ export default function Site() {
           </div>
         </div>
       </header>
-      {studio ? (
+      {page === 'train' ? (
+        <Suspense fallback={<p className="waiting" role="status">Opening training…</p>}>
+          <Training motion={motion} toggleMotion={() => setMotion(!motion)} />
+        </Suspense>
+      ) : studio ? (
         <Suspense
           fallback={
             <p className="waiting" role="status">
@@ -247,8 +252,9 @@ export default function Site() {
               <h2>Privacy &amp; credits</h2>
               <p>
                 Your camera starts only when you press Start camera. Face and hand tracking runs on this
-                device. Camera frames and tracking data stay in your browser. Correct match saves
-                movement scores on this device. Use Forget examples to clear them.
+                device. Camera frames and tracking data stay in your browser. Training and Correct match save
+                movement scores in the selected local profile. Other people using this browser can switch profiles.
+                Use Forget examples to clear the selected profile. Leaving Train also stops your camera.
               </p>
               <p>
                 Publish to community shares the file you choose, its title and pose with everyone.
@@ -269,7 +275,7 @@ export default function Site() {
                 <a href="https://commons.wikimedia.org/" target="_blank" rel="noreferrer">
                   Wikimedia Commons
                 </a>{' '}
-                host media. Like other web requests, these may share your IP address and requested media with
+                host media. Train also loads animated Noto Emoji from Google. Like other web requests, these may share your IP address and requested media with
                 the host. The cards include links to their sources. GIF templates may play as silent videos.
               </p>
               <p>

@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { BrainCircuit, Undo2 } from 'lucide-react';
 import { cues, cueIds, type Cue } from '../reactionEngine';
-import { train, validLabel, LEARNING_KEY, type Example, type Label } from '../poseLearning';
+import {
+  train,
+  validLabel,
+  saveExamples,
+  profiles,
+  currentProfile,
+  type Example,
+  type Label,
+} from '../poseLearning';
 import { Dialog } from './Media';
 
 interface Props {
@@ -31,19 +39,23 @@ export function PoseCoach({ last, sample, examples, update, active }: Props) {
     setEditing(null);
     setReset(false);
     update(rows, label);
-    try {
-      if (rows.length) localStorage.setItem(LEARNING_KEY, JSON.stringify(rows));
-      else localStorage.removeItem(LEARNING_KEY);
-      setMessage(label ? 'Learned on this device. Try the pose again.' : 'Learning history updated.');
-    } catch {
-      setMessage('Storage unavailable. This change applies only in this session.');
-    }
+    const persisted = saveExamples(rows);
+    setMessage(
+      persisted
+        ? label
+          ? 'Learned on this device. Try the pose again.'
+          : 'Learning history updated.'
+        : 'Storage unavailable. Changes apply until reload. Older saved data may return.',
+    );
   }
   return (
     <div className="coach">
       <div className="coach-line">
         <BrainCircuit size={16} /> Personal learning <small>{examples.length} saved</small>
       </div>
+      <a className="training-link" href="#train">
+        Train reactions · {profiles[currentProfile()]} →
+      </a>
       {active && (
         <div className="coach-actions">
           {last && <button onClick={() => begin(last)}>Correct match</button>}
@@ -89,7 +101,10 @@ export function PoseCoach({ last, sample, examples, update, active }: Props) {
         <Dialog label="Forget examples" close={() => setReset(false)}>
           <div className="guide teach">
             <h2>Forget examples?</h2>
-            <p>This clears your personal corrections. Your saved memes and setups stay on this device.</p>
+            <p>
+              This clears corrections for {profiles[currentProfile()]}. Your saved memes and setups stay on
+              this device.
+            </p>
             <button className="pill primary" onClick={() => save([])}>
               Clear learning history
             </button>

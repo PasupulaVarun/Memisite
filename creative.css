@@ -526,3 +526,6 @@
   .guide .upload-preview { height: clamp(96px,17svh,146px); }
   .upload-form label.upload-file { min-height: 50px; padding: 10px; }
 }
+
+.coach .training-link { font-size: 13px; font-weight: 650; text-decoration: none; }
+.coach .training-link:hover { text-decoration: underline; }

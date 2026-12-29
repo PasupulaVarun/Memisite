@@ -27,6 +27,7 @@ export const defaultLoopOptions: LoopOptions = {
 };
 
 export interface LoopHandlers {
+  paused?: () => boolean;
   onResult(result: TrackingResult): void;
   onStats(stats: TrackingStats): void;
   onFatal(error: VisionError): void;
@@ -120,7 +121,7 @@ export class TrackingLoop {
     const now = this.clock();
     this.maybeEmitStats(now);
 
-    if (this.isHidden()) return;
+    if (this.isHidden() || this.handlers.paused?.()) return;
     if (this.video.readyState < 2 || this.video.videoWidth === 0) return;
 
     const inferenceBudget = getInferenceBudget(getDeviceProfile(), this.options.maxFps);

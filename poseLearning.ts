@@ -54,13 +54,15 @@ const weights = [
   0.6,
   0.6,
 ];
-const HAND = 18;
+export const HAND = 18;
+export const MAX_PER_LABEL = 24;
+const CAPACITY = (cueIds.length + 1) * MAX_PER_LABEL;
 const clamp = (x: number) => Math.round(Math.min(1, Math.max(0, Number.isFinite(x) ? x : 0)) * 100) / 100;
 
 /** Compact expression/pose features only. Never retain pixels, face meshes or absolute positions. */
 export function describePose(frame: TrackingResult): number[] | null {
   const { frameWidth: w, frameHeight: h } = frame;
-  if (!(w > 0 && h > 0)) return null;
+  if (!(w > 0 && h > 0) || frame.faces.length > 1) return null;
   const f = frame.faces[0];
   const p = f?.landmarks;
   const a = p?.[33],
@@ -77,7 +79,8 @@ export function describePose(frame: TrackingResult): number[] | null {
       turn = Math.abs(((n.x - (a.x + b.x) / 2) * w * dx + (n.y - (a.y + b.y) / 2) * h * dy) / (span * span));
     }
   }
-  const face = !!f && (!!f.shapes || !!(a && b && n));
+  const visibleEyes = a && b && n && Math.hypot((b.x - a.x) * w, (b.y - a.y) * h) > 0.055 * Math.min(w, h);
+  const face = !!f && (p.length ? !!visibleEyes : !!f.shapes && Object.keys(f.shapes).length > 0);
   const hand = frame.hands
     .filter(
       ({ landmarks: l }) =>
@@ -97,7 +100,7 @@ export function describePose(frame: TrackingResult): number[] | null {
   const reach = (i: number) => Math.hypot((l[i].x - l[0].x) * w, (l[i].y - l[0].y) * h);
   return [
     +face,
-    ...faceKeys.map((k) => f?.shapes?.[k] ?? 0),
+    ...faceKeys.map((k) => (face ? (f.shapes?.[k] ?? 0) : 0)),
     tilt,
     turn,
     Number(!!top),
@@ -111,16 +114,17 @@ export function validLabel(label: Label, values: number[]) {
 }
 export function parseExamples(raw: string | null): Example[] {
   try {
-    if (!raw || raw.length > 50000) return [];
+    if (!raw || raw.length > 150000) return [];
     const rows = JSON.parse(raw);
     if (!Array.isArray(rows)) return [];
     return rows
-      .slice(-120)
+      .slice(-CAPACITY)
       .filter(
         (e) =>
           Array.isArray(e?.values) &&
           e.values.length === weights.length &&
           e.values.every((n: number) => Number.isFinite(n) && n >= 0 && n <= 1) &&
+          [0, HAND].every((i) => e.values[i] === 0 || e.values[i] === 1) &&
           (e.values[0] === 1 || e.values[HAND] === 1) &&
           validLabel(e.label, e.values),
       )
@@ -130,52 +134,132 @@ export function parseExamples(raw: string | null): Example[] {
   }
 }
 
-export function readExamples() {
+// Preserve the original storage key for Profile 1, including existing Studio corrections.
+// Session selection is independent in each browser tab. Slots are not access controls.
+export const profiles = ['Profile 1', 'Profile 2', 'Profile 3', 'Profile 4'] as const;
+const profileKey = 'memisite:active-profile';
+let active = 0;
+try {
+  const saved = Number(sessionStorage.getItem(profileKey));
+  if (Number.isInteger(saved) && saved >= 0 && saved < profiles.length) active = saved;
+} catch {
+  /* Private mode or server-side tests. */
+}
+
+export function currentProfile() {
+  return active;
+}
+export function selectProfile(index: number) {
+  if (!Number.isInteger(index) || index < 0 || index >= profiles.length) return;
+  active = index;
   try {
-    return parseExamples(localStorage.getItem(LEARNING_KEY));
+    sessionStorage.setItem(profileKey, String(index));
+  } catch {
+    /* In-memory selection. */
+  }
+}
+function storageKey() {
+  return active ? LEARNING_KEY + ':' + active : LEARNING_KEY;
+}
+const transient = new Map<number, Example[]>();
+export function readExamples() {
+  const rows = transient.get(active);
+  if (rows) return rows;
+  try {
+    return parseExamples(localStorage.getItem(storageKey()));
   } catch {
     return [];
   }
 }
 
+export function saveExamples(rows: Example[]): boolean {
+  try {
+    if (rows.length) localStorage.setItem(storageKey(), JSON.stringify(rows));
+    else localStorage.removeItem(storageKey());
+    transient.delete(active);
+    return true;
+  } catch {
+    transient.set(active, rows);
+    return false;
+  }
+}
+
+function handExample(row: Example) {
+  if (row.label !== 'none') return !faceCues.has(row.label);
+  return !!row.values[HAND] && (!row.values[0] || poses.some((_, i) => row.values[HAND + 1 + i] >= 0.62));
+}
+
+function handDistance(x: number[], y: number[]) {
+  if (!x[HAND] || !y[HAND]) return Infinity;
+  let sum = 0;
+  for (let j = HAND + 1; j < x.length; j++) {
+    const delta = x[j] - y[j];
+    // Compress confidence drift only when the two hand classifiers agree.
+    const scale = j <= HAND + poses.length && x[j] >= 0.45 && y[j] >= 0.45 ? 0.24 : weights[j];
+    sum += scale * delta ** 2;
+  }
+  return sum;
+}
+
+function distance(x: number[], row: Example, baseline: Cue | null) {
+  const y = row.values;
+  if (handExample(row)) return handDistance(x, y);
+  if (!x[0] || !y[0]) return Infinity;
+  // A hand takes priority unless the user explicitly chose a face label while
+  // holding this same gesture. A different gesture must not inherit that override.
+  let sum = baseline && !faceCues.has(baseline) ? handDistance(x, y) : 0;
+  if (sum > 0.095) return Infinity;
+  for (let j = 1; j < HAND; j++) {
+    const secondary = j >= 10 && j <= 15;
+    const blink = j === 8 || j === 9;
+    const weight = secondary ? 0.12 : blink && row.label !== 'wink' ? 0.55 : weights[j];
+    sum += weight * (x[j] - y[j]) ** 2;
+  }
+  return sum;
+}
+
 export function train(rows: Example[], example: Example) {
   const [safe] = parseExamples(JSON.stringify([example]));
   if (!safe) throw new Error('This pose is no longer available.');
-  // Relabel exact repeats instead of allowing a single pose to overwhelm its neighbors.
   const next = rows.filter((e) => e.values.some((x, i) => x !== safe.values[i]));
-  if (next.filter((e) => e.label === safe.label).length >= 8)
-    next.splice(
-      next.findIndex((e) => e.label === safe.label),
-      1,
-    );
-  return [...next, safe].slice(-120);
+  const same = next.filter((e) => e.label === safe.label);
+  if (same.length >= MAX_PER_LABEL) {
+    // Replace the most redundant exemplar, preserving rare lighting/pose variations.
+    let victim = same[0],
+      closest = Infinity;
+    for (const a of same) {
+      for (const b of [...same, safe]) {
+        if (a === b || handExample(a) !== handExample(b)) continue;
+        const d = distance(a.values, b, null);
+        if (d < closest) {
+          closest = d;
+          victim = a;
+        }
+      }
+    }
+    next.splice(next.indexOf(victim), 1);
+  }
+  return [...next, safe].slice(-CAPACITY);
 }
 
-/** Incremental distance-weighted kNN. Abstain on unfamiliar or ambiguous poses. */
+/** Local, class-balanced nearest neighbours. Duplicated poses cannot outvote a close correction. */
 export function personalize(values: number[] | null, baseline: Cue | null, rows: Example[]): Cue | null {
   if (!values || !rows.length) return baseline;
-  const near: { label: Label; d: number }[] = [];
+  const near = new Map<Label, number[]>();
   for (const row of rows) {
-    const v = row.values;
-    if (values[HAND] !== v[HAND]) continue;
-    const handOnly =
-      row.label === 'none'
-        ? v[HAND] === 1 && v.slice(HAND + 1, HAND + 1 + poses.length).some((score) => score >= 0.62)
-        : !faceCues.has(row.label);
-    if (!handOnly && v[0] !== values[0]) continue;
-    let sum = 0;
-    // A raised hand can look the same even when the person changes expression.
-    for (let j = handOnly ? HAND + 1 : 1; j < v.length; j++) {
-      sum += weights[j] * (values[j] - v[j]) ** 2;
-      if (sum > 0.083) break;
-    }
-    if (sum <= 0.083) near.push({ label: row.label, d: sum });
+    const d = distance(values, row, baseline);
+    if (d > 0.095) continue;
+    const best = near.get(row.label) ?? [];
+    best.push(d);
+    best.sort((a, b) => a - b);
+    if (best.length > 3) best.pop();
+    near.set(row.label, best);
   }
-  const votes = new Map<Label, number>();
-  for (const { label, d } of near.sort((a, b) => a.d - b.d).slice(0, 5)) {
-    votes.set(label, (votes.get(label) ?? 0) + Math.exp(-d / 0.025));
-  }
-  const [first, second] = [...votes].sort((a, b) => b[1] - a[1]);
-  if (!first || first[1] < 0.25 || first[1] < (second?.[1] ?? 0) * 1.55) return baseline;
-  return first[0] === 'none' ? null : first[0];
+  const votes = Array.from(near, ([label, ds]) => ({
+    label,
+    score: ds.reduce((sum, d, i) => sum + Math.exp(-d / 0.027) * [1, 0.32, 0.16][i], 0),
+  })).sort((a, b) => b.score - a.score);
+  const [first, second] = votes;
+  if (!first || first.score < 0.22 || first.score < (second?.score ?? 0) * 1.5) return baseline;
+  return first.label === 'none' ? null : first.label;
 }
