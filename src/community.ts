@@ -1,3 +1,4 @@
+import { localTest } from './localTest';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { byId, isShared, sounds, type Meme } from './catalog';
 import { cueIds } from '../reactionEngine';
@@ -86,7 +87,7 @@ export function useCommunity(page: string) {
     }
   }, [replace]);
   useEffect(() => {
-    if (page === 'home' || page === 'train') return;
+    if (localTest || page === 'home' || page === 'train' || page === 'demo') return;
     void refresh();
     window.addEventListener('focus', refresh);
     return () => {

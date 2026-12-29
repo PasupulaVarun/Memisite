@@ -18,12 +18,9 @@ import { cameraErrorCopy } from '../cameraMessages';
 import {
   currentProfile,
   profiles,
-  readExamples,
-  saveExamples,
   selectProfile,
   train,
   validLabel,
-  type Example,
   type Label,
 } from '../poseLearning';
 import { cues, cueIds } from '../reactionEngine';
@@ -31,25 +28,30 @@ import { useCamera } from '../useCamera';
 import { useVisionTracking } from '../useVisionTracking';
 import { visionErrorCopy } from '../visionMessages';
 import { Dialog, MotionButton } from './Media';
-import { check, emptyScore, ReactionSample, type Sample } from './reactionSample';
+import { ReactionSample, type Sample } from './reactionSample';
 import { filterLabels, filters, makeDeck, type Filter } from './trainingDeck';
 import { TrainingCard, TrainingCredit } from './TrainingCard';
+import { clearProfile, readProfile, revise, writeProfile, type Profile } from './adaptiveProfile';
+import { emptyTrials, scoreTrial } from './testMetrics';
+import { TestResults } from './TestResults';
+import { localTest } from './localTest';
 import './training.css';
 
 const labelName = (label: Label) => (label === 'none' ? 'No reaction' : cues[label]);
 const labels: Label[] = [...cueIds, 'none'];
 
-export default function Training({ motion, toggleMotion }: { motion: boolean; toggleMotion: () => void }) {
+export default function Training({ motion, toggleMotion, startTesting = false }: { motion: boolean; toggleMotion: () => void; startTesting?: boolean }) {
   const [filter, setFilter] = useState<Filter>('All');
   const [deck, setDeck] = useState(() => makeDeck('All'));
   const [index, setIndex] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState(currentProfile);
-  const [examples, setExamples] = useState(readExamples);
-  const [undo, setUndo] = useState<Example[] | null>(null);
-  const [testing, setTesting] = useState(false);
-  const [score, setScore] = useState(emptyScore);
+  const [model, setModel] = useState(readProfile);
+  const { examples } = model;
+  const [trials, setTrials] = useState(emptyTrials);
+  const [testing, setTesting] = useState(startTesting);
+  const { score } = trials;
   const [message, setMessage] = useState('');
   const [volatile, setVolatile] = useState(false);
   const [dialog, setDialog] = useState<'reset' | 'correct' | 'help' | null>(null);
@@ -87,7 +89,7 @@ export default function Training({ motion, toggleMotion }: { motion: boolean; to
       if (held.current !== s.predicted) held.current = null;
       // During blind checks capture is manual, so the model can't give away its guess.
       if (armed) freeze(s);
-      else if (!testing && s.predicted !== 'none' && !held.current) setSample(s);
+      else if (!testing && !held.current && (s.predicted !== 'none' || s.uncertain)) setSample(s);
     },
   });
   const tracking = live && vision.status === 'tracking-ready';
@@ -135,21 +137,20 @@ export default function Training({ motion, toggleMotion }: { motion: boolean; to
     clearSample();
     held.current = null;
     setMessage('');
-    setScore(emptyScore);
+    setTrials(emptyTrials);
   }
   function changeProfile(id: number) {
     camera.stop();
     selectProfile(id);
     setProfile(currentProfile());
-    setExamples(readExamples());
-    setUndo(null);
+    setModel(readProfile());
     setVolatile(false);
     resetView();
   }
-  function write(rows: Example[]) {
-    setExamples(rows);
-    setVolatile(!saveExamples(rows));
-    setScore(emptyScore);
+  function write(next: Profile) {
+    setModel(next);
+    setVolatile(!writeProfile(next));
+    setTrials(emptyTrials);
   }
   function freeze(s: Sample) {
     setArmed(false);
@@ -169,18 +170,17 @@ export default function Training({ motion, toggleMotion }: { motion: boolean; to
   function confirm(label: Label) {
     if (!sample || !tracking || !validLabel(label, sample.values)) return;
     if (testing) {
-      setScore(check(score, sample, label));
+      setTrials(scoreTrial(trials, sample, label));
       next(
         'You chose ' +
           labelName(label) +
           ' · Personal ' +
-          labelName(sample.predicted) +
+          (sample.personalUnknown ? 'Unknown' : labelName(sample.predicted)) +
           ' · Default ' +
           labelName(sample.baseline),
       );
     } else {
-      setUndo(examples);
-      write(train(examples, { label, values: sample.values }));
+      write(revise(model, { ...model, examples: train(examples, { label, values: sample.values }) }));
       next('Learned “' + labelName(label) + '”. Relax, then try another pose.');
       held.current = label;
     }
@@ -207,7 +207,7 @@ export default function Training({ motion, toggleMotion }: { motion: boolean; to
       <div className="train-head">
         <div>
           <h1>Train your reactions</h1>
-          <p>React to each card. Confirm or correct your pose to teach Studio.</p>
+          <p>New here? <a href="#train/setup">Try quick setup</a> or react to a card below.</p>
         </div>
         <div className="train-tools">
           <label>
@@ -232,7 +232,7 @@ export default function Training({ motion, toggleMotion }: { motion: boolean; to
       <div className="train-grid">
         <section className="train-feed train-surface" aria-label="Reaction cards">
           <div className="train-tabs" aria-label="Media type">
-            {filters.map((f, i) => (
+            {filters.map((f, i) => localTest && f === 'Local' ? null : (
               <button
                 key={f}
                 aria-pressed={filter === f}
@@ -240,7 +240,7 @@ export default function Training({ motion, toggleMotion }: { motion: boolean; to
                   if (filter !== f) switchDeck(f);
                 }}
               >
-                {filterLabels[i]}
+                {localTest && f === 'All' ? 'All local' : filterLabels[i]}
               </button>
             ))}
           </div>
@@ -349,6 +349,7 @@ export default function Training({ motion, toggleMotion }: { motion: boolean; to
                 {trackingError && vision.error === 'inference' && (
                   <p>If this continues, check that WebGL is available or try a different browser.</p>
                 )}
+                <a href="#demo" className="train-link">Try the camera-free demo</a>
                 {error.canRetry && (
                   <button className="pill primary" onClick={trackingError ? vision.retry : camera.start}>
                     Try again
@@ -372,10 +373,11 @@ export default function Training({ motion, toggleMotion }: { motion: boolean; to
               <p role="status">Loading face and hand tracking…</p>
             ) : sample ? (
               <>
-                <h2>{testing ? 'What did you do?' : labelName(sample.predicted)}</h2>
+                <h2>{testing ? 'What did you do?' : sample.personalUnknown ? 'Unsure of pose' : labelName(sample.predicted)}</h2>
                 <p>
                   {testing
                     ? 'Choose your actual pose to score this round.'
+                    : sample.personalUnknown ? 'Choose your pose or skip this card.'
                     : 'Pose captured. You can relax now.'}
                 </p>
                 {!testing && sample.predicted !== 'none' && (
@@ -436,6 +438,7 @@ export default function Training({ motion, toggleMotion }: { motion: boolean; to
                   </span>
                 </div>
                 <small>Correct predictions in this test. No training.</small>
+                <TestResults trials={trials} onReset={resetView} />
               </>
             ) : (
               <>
@@ -444,14 +447,13 @@ export default function Training({ motion, toggleMotion }: { motion: boolean; to
                     <Fingerprint size={18} /> {examples.length}{' '}
                     {examples.length === 1 ? 'saved pose' : 'saved poses'}
                   </strong>
-                  {undo && (
+                  {model.previous && (
                     <button
                       className="train-link"
                       onClick={() => {
-                        write(undo);
-                        setUndo(null);
+                        write(revise(model, model.previous!));
                         retry();
-                        setMessage('Last example undone.');
+                        setMessage('Previous profile version restored.');
                       }}
                     >
                       <Undo2 size={15} /> Undo
@@ -462,7 +464,7 @@ export default function Training({ motion, toggleMotion }: { motion: boolean; to
                   <small>
                     {new Set(examples.map((e) => e.label)).size} of {labels.length} labels
                   </small>
-                  {!!examples.length && (
+                  {(examples.length > 0 || model.previous || model.speed !== 'Balanced' || Object.keys(model.adjustments).length > 0) && (
                     <button className="train-link" onClick={() => setDialog('reset')}>
                       Forget examples
                     </button>
@@ -505,28 +507,27 @@ export default function Training({ motion, toggleMotion }: { motion: boolean; to
                 </p>
                 <p>
                   Try each movement at different angles. The model keeps up to 24 distinct examples per label
-                  in this browser. Open Studio with Auto reactions on to use them.
+                  in this browser. Open Studio with Auto reactions on to use them. Undo swaps the current and previous profile versions, including timing.
                 </p>
                 <p>
                   Test compares your personal model with the default detector on new poses. Label each pose
                   before either guess is shown. Test scores reset when you switch modes or profiles.
+                  Download the breakdown to keep the anonymous counts. Test poses never train the model.
                 </p>
                 <p>
-                  Local only uses media served by Memisite. Other cards can load from Imgflip, Wikimedia or
-                  Google. No camera data is sent to those sites.
+                  {localTest ? 'This local test includes bundled cards only.' : 'Local only uses media served by Memisite. Other cards can load from Imgflip, Wikimedia or Google. No camera data is sent to those sites.'}
                 </p>
               </>
             ) : dialog === 'reset' ? (
               <>
                 <h2>Forget examples?</h2>
                 <p>
-                  This removes the corrections for {profiles[profile]} in Train and Studio on this browser.
+                  This removes corrections, reaction timing and the previous version of {profiles[profile]} in Train and Studio.
                 </p>
                 <button
                   className="pill primary"
                   onClick={() => {
-                    write([]);
-                    setUndo(null);
+                    write(clearProfile());
                     retry();
                     setMessage('Profile cleared.');
                   }}

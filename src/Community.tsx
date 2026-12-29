@@ -1,3 +1,4 @@
+import { localTest } from './localTest';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Flag, RefreshCw, Trash2, Upload, Users } from 'lucide-react';
 import { type Cue, cues, cueIds } from '../reactionEngine';
@@ -15,6 +16,7 @@ interface Props {
 const accepted = 'image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/quicktime,video/webm';
 export function CommunityTools({ feed, community, toggle, useMeme }: Props) {
   const [open, setOpen] = useState(false);
+  if (localTest) return <p className="shared-note">Local test · Bundled media only. Community sharing is off.</p>;
   return (
     <>
       <div className="community-tools">

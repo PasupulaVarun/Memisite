@@ -29,11 +29,13 @@ import { DeviceCheck } from './components/DeviceCheck';
 import { Camera, CameraOff, ScanFace, ShieldCheck, SlidersHorizontal, VideoOff } from 'lucide-react';
 import { initialChoices, Picker, ReactionOverlay, ReactionPanel, visualFor } from './Reactions';
 import { byId, defaultPicks, type Meme } from './catalog';
-import { type Cue, cues, ReactionEngine } from '../reactionEngine';
+import { type Cue, cues } from '../reactionEngine';
 import type { Settings } from './Site';
 import { Media } from './Media';
 import { PoseCoach } from './PoseCoach';
-import { describePose, personalize, readExamples } from '../poseLearning';
+import { readProfile, writeProfile } from './adaptiveProfile';
+import { LiveReactions, type Match, type Sample } from './reactionSample';
+import { FeedbackReport, emptyFeedback } from './FeedbackReport';
 import { stopSound } from './sound';
 
 const workspaceCopy: Record<StudioTab, { title: string }> = {
@@ -47,32 +49,48 @@ const workspaceCopy: Record<StudioTab, { title: string }> = {
   'device-check': { title: 'Device Check' },
 };
 
-export default function App({ settings, initial }: { settings: Settings; initial?: Meme }) {
+export default function App({ settings, initial, initialCaption, initialCue }: { settings: Settings; initial?: Meme; initialCaption?: CaptionSettings; initialCue?: Cue }) {
   const [auto, setAuto] = useState(true);
-  const [choices, setChoices] = useState(() => initialChoices(initial));
+  const [choices, setChoices] = useState(() => initialChoices(initial, initialCue));
   const [current, setCurrent] = useState<Meme | undefined>(initial);
+  const [previewCue, setPreviewCue] = useState<Cue | undefined>(initialCue ?? initial?.cue);
   const [detected, setDetected] = useState<Cue | null>(null);
-  const [examples, setExamples] = useState(readExamples);
-  const triggered = useRef<number[] | null>(null);
-  const detector = useRef(new ReactionEngine());
+  const [model, setModel] = useState(readProfile);
+  const [match, setMatch] = useState<Match | null>(null);
+  const [question, setQuestion] = useState<Sample | null>(null);
+  const [counts, setCounts] = useState(emptyFeedback);
+  const detector = useRef(new LiveReactions());
+  useEffect(() => {
+    if (!question) return;
+    const timer = setTimeout(() => setQuestion(null), 8000);
+    return () => clearTimeout(timer);
+  }, [question]);
   const [capturing, setCapturing] = useState(false);
   const panel = useRef<HTMLElement>(null);
 
-  function show(item: Meme, cue: Cue | null, manual = false) {
+  function show(item: Meme, cue: Cue, source: 'manual' | 'correction' | 'live' = 'live') {
+    if (source === 'manual') {
+      setMatch(null);
+      setQuestion(null);
+    }
     setCurrent(item);
-    setDetected(cue);
-    settings.play(item.sound, manual && item.type === 'Sound');
+    setPreviewCue(cue);
+    setDetected(source === 'live' ? cue : null);
+    settings.play(item.sound, source === 'manual' && item.type === 'Sound');
   }
   const pick = (item: Meme, cue?: Cue) => {
     if (cue) setChoices((old) => ({ ...old, [cue]: item.id }));
-    show(item, null, true);
+    show(item, cue ?? item.cue, 'manual');
     const stage = stageRef.current;
     if (stage && stage.getBoundingClientRect().top < 0) {
       stage.scrollIntoView({ block: 'start', behavior: settings.motion ? 'smooth' : 'instant' });
     }
   };
   const clear = () => {
+    setMatch(null);
+    setQuestion(null);
     setCurrent(undefined);
+    setPreviewCue(undefined);
     setDetected(null);
     stopSound();
   };
@@ -95,7 +113,7 @@ export default function App({ settings, initial }: { settings: Settings; initial
   }, [activeTab]);
   const [debugEnabled, setDebugEnabled] = useState(false);
   const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
-  const [captionEnabled, setCaptionEnabled] = useState(false);
+  const [captionEnabled, setCaptionEnabled] = useState(!!initialCaption?.text.trim());
   const [frameId, setFrameId] = useState<FrameId | null>(null);
   const [failedScene, setFailedScene] = useState<string | null>(null);
   const photoError = useCallback((id: string) => setFailedScene(id), []);
@@ -103,7 +121,7 @@ export default function App({ settings, initial }: { settings: Settings; initial
     if (id === 'meme-caption') setCaptionEnabled(true);
     else setSelectedEffectId(id);
   };
-  const [captionSettings, setCaptionSettings] = useState<CaptionSettings>(defaultCaptionSettings);
+  const [captionSettings, setCaptionSettings] = useState<CaptionSettings>(initialCaption ?? defaultCaptionSettings);
   const [gestureEnabled, setGestureEnabled] = useState(false);
   const [gestureConfig, setGestureConfig] = useState<GestureConfig>(defaultGestureConfig);
   const [virtualBackgroundEnabled, setVirtualBackgroundEnabled] = useState(false);
@@ -121,9 +139,10 @@ export default function App({ settings, initial }: { settings: Settings; initial
   const trackingEnabled =
     (debugEnabled || needsFace || gestureEnabled || auto) && isReady && previewLive && !isReviewingCapture;
   useEffect(() => {
-    detector.current = new ReactionEngine();
+    detector.current = new LiveReactions();
     if (!isReady || isReviewingCapture) stopSound();
-    triggered.current = null;
+    setMatch(null);
+    setQuestion(null);
     setDetected(null);
   }, [isReady, auto, isReviewingCapture]);
   const vision = useVisionTracking({
@@ -131,10 +150,15 @@ export default function App({ settings, initial }: { settings: Settings; initial
     videoRef,
     onFrame: (frame) => {
       if (!auto || capturing || document.querySelector('dialog[open]')) return;
-      const values = describePose(frame);
-      const cue = detector.current.observe(frame, baseline => personalize(values, baseline, examples));
-      if (cue) {
-        triggered.current = values;
+      const result = detector.current.observe(frame, model);
+      if (result.question) {
+        setMatch(null);
+        setQuestion(result.question);
+      }
+      if (result.match) {
+        setQuestion(null);
+        setMatch(result.match);
+        const cue = result.match.cue;
         show(byId.get(choices[cue]) ?? byId.get(defaultPicks[cue])!, cue);
       }
     },
@@ -188,6 +212,8 @@ export default function App({ settings, initial }: { settings: Settings; initial
   );
   const sceneFailed = virtualBackgroundEnabled && failedScene === virtualBackgroundStyle;
   const showBackground = virtualBackgroundEnabled && segmentation.status === 'ready';
+  const currentTrigger = current && (previewCue && choices[previewCue] === current.id ? previewCue :
+    (Object.keys(choices) as Cue[]).find(cue => choices[cue] === current.id));
   const hasOverlay = selectedEffectId || frameId || (captionEnabled && captionSettings.text.trim());
 
   useEffect(
@@ -353,7 +379,7 @@ export default function App({ settings, initial }: { settings: Settings; initial
                       <Media key={current.id} item={visualFor(current)} motion={settings.motion} eager />
                     </div>
                     <h2 className="stage__title">{current.name}</h2>
-                    <p className="stage__text">Preview · {cues[current.cue]}</p>
+                    <p className="stage__text">{currentTrigger ? 'Trigger · ' + cues[currentTrigger] : 'Preview'}</p>
                   </>
                 ) : (
                   <>
@@ -361,7 +387,7 @@ export default function App({ settings, initial }: { settings: Settings; initial
                       <ScanFace size={48} strokeWidth={1.6} />
                     </span>
                     <h2 className="stage__title">Start creating</h2>
-                    <p className="stage__text">Make a face or hold a pose.</p>
+                    <p className="stage__text">Smile or hold a thumbs up, then relax. Capture the moment you like.</p>
                   </>
                 )}
                 <div className="stage__actions">
@@ -370,10 +396,14 @@ export default function App({ settings, initial }: { settings: Settings; initial
                       Cancel
                     </button>
                   ) : (
-                    <button className="pill primary" onClick={start}>
-                      <Camera size={19} />
-                      {hasError ? 'Try again' : 'Start camera'}
-                    </button>
+                    <>
+                      <button className="pill primary" onClick={start}>
+                        <Camera size={19} />
+                        {hasError ? 'Try again' : 'Start camera'}
+                      </button>
+                      <a className="pill secondary" href={current?.credit === 'Memisite' && current.poster.endsWith('.webp')
+                        ? '#demo/' + current.id : '#demo'}>Try demo</a>
+                    </>
                   )}
                 </div>
                 {!isRequesting && (
@@ -481,6 +511,9 @@ export default function App({ settings, initial }: { settings: Settings; initial
               {current?.type === 'Sound' && !settings.sound && 'Enable sounds to hear this reaction.'}
             </p>
           )}
+          <FeedbackReport counts={counts} stats={vision.stats}
+            context={hasError ? state.error : visionFailed ? 'tracking error' : state.status}
+            reset={() => setCounts(emptyFeedback)} />
         </div>
 
         <aside className="studio__panel" ref={panel} aria-label={`${workspaceCopy[activeTab].title} tools`}>
@@ -495,20 +528,22 @@ export default function App({ settings, initial }: { settings: Settings; initial
               onClear={clear}
               coach={<PoseCoach
                 active={auto && trackingEnabled && vision.status === 'tracking-ready'}
-                last={triggered.current ? detected : null}
-                examples={examples}
-                sample={useLast => {
-                  if (useLast) return triggered.current;
-                  const frame = vision.latest.current;
-                  return frame && performance.now() - frame.receivedAt < 400 ? describePose(frame.result) : null;
-                }}
-                update={(rows, correction) => {
-                  setExamples(rows);
-                  triggered.current = null;
-                  detector.current = new ReactionEngine();
+                match={match}
+                question={question}
+                dismiss={() => setQuestion(null)}
+                model={model}
+                sample={() => detector.current.latest(performance.now())?.values ?? null}
+                update={(next, correction, kind) => {
+                  if (kind) setCounts(old => ({ ...old, [kind]: old[kind] + 1 }));
+                  setModel(next);
+                  setMatch(null);
+                  setQuestion(null);
+                  setDetected(null);
+                  detector.current.clearEvidence();
                   if (correction && correction !== 'none') {
-                    show(byId.get(choices[correction]) ?? byId.get(defaultPicks[correction])!, null);
-                  } else clear();
+                    show(byId.get(choices[correction]) ?? byId.get(defaultPicks[correction])!, correction, 'correction');
+                  } else if (correction === 'none' || !next.previous) clear();
+                  return writeProfile(next);
                 }}
               />}
               onReset={restore}
@@ -701,10 +736,12 @@ export default function App({ settings, initial }: { settings: Settings; initial
                 setGestureMappings(snapshot.gestureMappings);
                 setVirtualBackgroundEnabled(snapshot.virtualBackgroundEnabled);
                 setVirtualBackgroundStyle(snapshot.virtualBackgroundStyle);
-                detector.current = new ReactionEngine();
-                triggered.current = null;
+                detector.current = new LiveReactions();
+                setMatch(null);
+                setQuestion(null);
                 const saved = snapshot.reactions;
                 setAuto(saved?.auto ?? true);
+                setPreviewCue(undefined);
                 setCurrent(saved?.activeId ? byId.get(saved.activeId) : undefined);
                 setDetected(null);
                 setChoices(saved?.choices ?? initialChoices());

@@ -1,3 +1,4 @@
+import { localTest } from './localTest';
 import { visuals, type Meme } from './catalog';
 import media from './trainingMedia.json';
 
@@ -70,7 +71,7 @@ const linked: Card[] = [
   })),
 ];
 
-const cards = [...localAndClassic, ...linked];
+const cards = localTest ? localAndClassic.filter(m => m.poster.startsWith('/media/')) : [...localAndClassic, ...linked];
 export const filters = ['All', 'Image', 'GIF', 'Video', 'Local'] as const;
 export type Filter = (typeof filters)[number];
 export const filterLabels = ['All media', 'Images', 'GIFs', 'Videos', 'Local only'];

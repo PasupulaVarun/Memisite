@@ -1,3 +1,4 @@
+import { localTest } from './localTest';
 import patterns from './patterns.json';
 
 export interface Scene {
@@ -75,4 +76,7 @@ export const scenes: Scene[] = [
   { id: 'aqua', name: 'Poolside', colors: ['#1355ae', '#16c3e5', '#feffb2'] },
   { id: 'matcha', name: 'Matcha', colors: ['#2c4138', '#9da977', '#fff7cd'] },
 ];
+if (localTest) {
+  for (let i = scenes.length - 1; i >= 0; i--) if (scenes[i].photo) scenes.splice(i, 1);
+}
 export const sceneById = new Map(scenes.map((scene) => [scene.id, scene]));
