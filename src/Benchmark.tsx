@@ -140,7 +140,7 @@ export default function Benchmark() {
   const ready = enabled && vision.status === 'tracking-ready';
   const item = reaction && byId.get(defaultPicks[reaction]);
   return <main id="main" className="wrap train-page" style={{maxWidth:660,paddingBlock:24,display:'grid',gap:14}}>
-    <a href="#train">Back to training</a>
+    <a href="#train" onClick={camera.stop}>Back to training</a>
     <h1>Held-out benchmark</h1>
     <p>Profile frozen · {model.examples.length} examples · {model.speed}. Use a separate calibration session. No learning, media storage or uploads. Download before leaving. Results stay in memory.</p>
     <fieldset disabled={active} style={{display:'flex',gap:10,flexWrap:'wrap',minWidth:0}}>
@@ -161,14 +161,14 @@ export default function Benchmark() {
       {item && <ReactionOverlay motion={false} item={item} />}
     </div>
     <p role="status">{camera.state.status === 'error' ? 'Camera unavailable. Check permissions and retry.' : vision.error ? 'Tracking failed. Restart the camera.' : ready ? 'Tracker ready' : camera.state.status}</p>
-    <button className="button" onClick={camera.state.status === 'camera-ready' || camera.state.status === 'requesting-permission' ? camera.stop : () => void camera.start()}>
+    <button className="pill secondary" onClick={camera.state.status === 'camera-ready' || camera.state.status === 'requesting-permission' ? camera.stop : () => void camera.start()}>
       {camera.state.status === 'camera-ready' || camera.state.status === 'requesting-permission' ? 'Stop camera' : 'Start camera'}
     </button>
     <strong>{truth ? (truth === 'none' ? 'Stay neutral for 5 seconds' : cues[truth] + ' · hold for 2.5 seconds') : 'Complete. Switch lighting or download.'}</strong>
     <p>Set the pose first, then record. Keep it steady until the trial ends. Release between trials.</p>
-    <button className="button" disabled={!ready || running || !truth || !held || !os.trim() || !browser.trim()} onClick={record}>{running ? 'Measuring…' : 'Record trial'}</button>
+    <button className="pill primary" disabled={!ready || running || !truth || !held || !os.trim() || !browser.trim()} onClick={record}>{running ? 'Measuring…' : 'Record trial'}</button>
     <p aria-live="polite">{notice}</p>
-    <button className="button" disabled={!rows.length || running} onClick={download}>Download benchmark</button>
+    <button className="pill secondary" disabled={!rows.length || running} onClick={download}>Download benchmark</button>
     <small>Timing estimates use the first stable sample and the loaded overlay. Studio camera exits, stability and visible latency require separate device review.</small>
   </main>;
 }

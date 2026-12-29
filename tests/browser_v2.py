@@ -260,14 +260,19 @@ export async function createMediaPipeBackend() {return {
         assert row["observed"] and row["live"] == "none" and row["latencyMs"] is None, row
         assert "values" not in row and "landmarks" not in row and storage() == {}
         link("Back to training")
+        expect(p.locator(".train-tools")).to_be_visible()
         off()
         print("PASS benchmark export, frozen profile and release", flush=True)
         for cycle in range(10):
             go("studio")
+            before = p.evaluate("window.tracks.length")
             click("Start camera")
             expect(btn("Stop camera")).to_be_visible()
+            assert p.evaluate("window.tracks.length") > before
+            assert p.evaluate("window.tracks.at(-1).readyState") == "live"
             go("home")
             expect(p.locator(".studio")).to_have_count(0)
+            assert p.evaluate("window.tracks.length") > before
             off()
         print("PASS 10/10 synthetic Studio exits released all camera tracks", flush=True)
         assert not errors, errors
