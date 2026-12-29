@@ -13,6 +13,8 @@ export interface LatestTracking {
 interface Options {
   /** True only while tracking should run: debug on, camera live, preview playing. */
   enabled: boolean;
+  /** Keep models loaded while the user reviews a captured pose. */
+  paused?: boolean;
   onFrame?: (frame: TrackingResult) => void;
   videoRef: RefObject<HTMLVideoElement | null>;
 }
@@ -24,7 +26,9 @@ interface Options {
  *  - React state holds only the status and a summary that updates ~4 times a second.
  *  - Models are loaded when `enabled` becomes true and released when it becomes false or on unmount.
  */
-export function useVisionTracking({ enabled, videoRef, onFrame }: Options) {
+export function useVisionTracking({ enabled, paused, videoRef, onFrame }: Options) {
+  const pause = useRef(paused);
+  pause.current = paused;
   const callback = useRef(onFrame);
   callback.current = onFrame;
   const [status, setStatus] = useState<TrackerStatus>('idle');
@@ -66,6 +70,7 @@ export function useVisionTracking({ enabled, videoRef, onFrame }: Options) {
       .then(() => {
         if (cancelled) return;
         loop = new TrackingLoop(service, video, {
+          paused: () => !!pause.current,
           onResult: (result) => {
             latest.current = { result, receivedAt: performance.now() };
             callback.current?.(result);

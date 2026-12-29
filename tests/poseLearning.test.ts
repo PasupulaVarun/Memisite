@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { describePose, parseExamples, personalize, train, validLabel, type Example } from '../poseLearning';
+import { describePose, parseExamples, personalize, train, validLabel, MAX_PER_LABEL, type Example } from '../poseLearning';
 import { ReactionEngine, readCue } from '../reactionEngine';
 import type { TrackingResult } from '../types';
 
@@ -80,9 +80,9 @@ test('hand corrections follow a gesture across face appearance and absence, not 
 
 test('saved learning state is bounded, round-trips and rejects unusable or extra data', () => {
   let rows: Example[] = [];
-  for (let i = 0; i < 20; i++)
+  for (let i = 0; i < MAX_PER_LABEL + 12; i++)
     rows = train(rows, { label: 'smile', values: describePose(face(0.4 + i * 0.01))! });
-  assert.equal(rows.length, 8);
+  assert.equal(rows.length, MAX_PER_LABEL);
   assert.deepEqual(parseExamples(JSON.stringify(rows)), rows);
   assert.deepEqual(
     parseExamples(JSON.stringify([{ ...rows[0], landmarks: [{ x: 0, y: 0 }], photo: 'unused' }])),

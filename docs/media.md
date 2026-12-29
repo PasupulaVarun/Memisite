@@ -37,3 +37,13 @@ The emoji stickers, caption cards and their animations use [Google Noto Emoji](h
 The remote photographs come from [Unsplash](https://unsplash.com/license). See the photo sources under `/scenes/` in [the route list](../vercel.json). The site also includes 18 locally served AI-generated scenes, original vector patterns, gradients and a camera blur. The preview and saved photo center-crop background artwork.
 
 The face landmark and [hand gesture models](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer/web_js) run locally. Model requests use static files on the site. The app does not need camera input to browse the media catalog.
+
+## Training cards
+
+The lazy-loaded training view uses the 295 existing visuals and a fixed list of 2,445 additional linked assets in [trainingMedia.json](../src/trainingMedia.json). None of the linked artwork is copied into this repository.
+
+- 1,105 template image IDs come from the [Imgflip template directory](https://imgflip.com/memetemplates). The viewer tries a smaller preview if the full image is unavailable.
+- 782 reaction stills use the JPEG previews from the [Imgflip GIF directory](https://imgflip.com/gif-templates). They appear as captioned images. The player does not request their video or audio files. Each card links back to Imgflip. The list was filtered by title and ID, so the source may still contain unsuitable or unavailable media. No live feed or arbitrary URL input is used.
+- 558 GIFs link to [Animated Noto Emoji](https://googlefonts.github.io/noto-emoji-animation/) by Google under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original GIFs are displayed unmodified, with a still view when motion is paused. These animations have a different license from the static stickers.
+
+The app loads one card at a time. **Retry**, **Skip** and **Local only** work without teaching a pose. External hosting, format support and network access affect playback. IDs and URLs are distinct, though images from different templates may look similar.

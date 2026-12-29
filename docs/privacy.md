@@ -22,3 +22,11 @@ Only the **Publish to community** action sends the selected file, title and cue 
 The server stores a content hash for duplicate detection, a hash of the removal key and keyed network identifiers for rate limits and reports. The original random removal key stays in the publishing browser. Use **Delete my upload** before clearing site data or changing devices. Deletion cannot undo copies already saved by other people. A cached preview may remain visible briefly.
 
 Reporting hides a post locally. Two distinct network reports hide it from the public feed and media endpoint pending review. Reports and quarantined assets remain in the private store until the operator removes them.
+
+## Train
+
+Train starts video only after **Start camera**. Leaving the training page, switching profiles or hiding the tab stops the camera. A captured example is a temporary set of movement scores. The preview remains live while a guess is reviewed. Confirmation or correction stores a label and rounded scores, never the associated card or camera frame. Test compares guesses in memory without adding examples. Skip, Retake and browsing do not teach the model.
+
+The four profiles are slots in browser storage. Anyone using the same browser account can select any slot. Use separate browser accounts on shared devices for privacy. The active profile selection uses session storage in the current tab. If site storage is blocked, changes can be kept in memory until the page reloads and clearing may not remove older persisted examples. Clearing site data removes all four profiles.
+
+Train loads linked media from Imgflip, Google and Wikimedia Commons. Their servers receive ordinary network requests, including the requested resource and IP address. Select **Local only** for media hosted on Memisite. The Train page does not query community uploads or send pose information to a service.
