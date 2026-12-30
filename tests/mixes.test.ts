@@ -49,3 +49,11 @@ test('editable link uses only bounded public mix and loop IDs',()=>{
       'mix-fake-00~1','card-friday~2,secret~1',Array(9).fill('card-friday~1').join(',')])
     assert.deepEqual(readReel('#match/reel/'+bad),[]);
 });
+
+test('distinguishes exam outcomes and coding contexts',()=>{
+  for(const [query,pack] of [
+    ['I passed my exam','passed'],['I failed my exam','study'],['I did not pass my viva','study'],
+    ['viva tomorrow','marks'],['My assignment is done','done'],['Bug fixed','green'],
+    ['My code is not working','panic'],['I was too late','late'],['Wi-Fi died','lowbattery'],
+  ]) assert.equal(matchText(query)[0].pack,pack,query);
+});

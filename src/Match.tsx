@@ -21,7 +21,10 @@ const example = mixes.find(m => m.id === 'mix-green-11')!;
 export default function Match({settings}: {settings: Settings}) {
   const [liveMode, setLiveMode] = useState(false);
   const [channels, setChannels] = useState<Channels>('both');
-  const [item, setItem] = useState(() => mixes.find(m=>m.id===location.hash.split('/')[1]) ?? example);
+  const [item, setItem] = useState(() => {
+    const id=location.hash.split('/')[1];
+    return mixes.find(m=>m.id===id) ?? example;
+  });
   const [theme, setTheme] = useState('All');
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState('');
@@ -31,6 +34,7 @@ export default function Match({settings}: {settings: Settings}) {
   const deck = useRef(new MixDeck());
   const queue = useRef<Mix[]>([]);
   const image = useRef<HTMLImageElement>(null);
+  const result = useRef<HTMLElement>(null);
   const detector = useRef(new LiveReactions());
   const [model] = useState(blankModel);
   const camera = useCamera();
@@ -85,6 +89,10 @@ export default function Match({settings}: {settings: Settings}) {
     queue.current=ranked.slice(1);
     if (ranked.length) show(ranked[0],ranked.length+' related memes');
     else setNotice('No close match. Try a shorter phrase or shuffle.');
+    if (window.matchMedia('(max-width:820px)').matches) {
+      if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+      result.current?.scrollIntoView({block:'nearest',behavior:settings.motion?'smooth':'instant'});
+    }
   }
   function next() {
     const related=queue.current.shift();
@@ -165,7 +173,7 @@ export default function Match({settings}: {settings: Settings}) {
           </label>
           <small>{liveMode?'Reactions take priority if your topic has no match.':'Search runs locally across all topics. No permission needed.'}</small>
         </div>
-        <section className="match-result" aria-label="Matched meme">
+        <section ref={result} className="match-result" aria-label="Matched meme">
           <div className="match-print">
             <img ref={image} key={item.id} src={item.poster} alt={item.name}
               onLoad={()=>setLoading(false)} onError={()=>{setLoading(true);setError('Meme unavailable. Try another match.')}}/>

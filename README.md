@@ -82,7 +82,7 @@ npm run test:all
 npm run preview
 ```
 
-Installation generates the local graphics, prepares WASM and downloads three models from Google. To repeat that step, use `npm run setup:vision`. To regenerate only the SVG assets after changing sticker, eyewear, punchline or pattern data, run `node scripts/prepare-graphics.mjs`. Vite preview serves the last production build. See [setup](docs/setup.md) and [device checks](docs/device-validation.md).
+Installation generates the local graphics, prepares WASM and downloads three models from Google. To repeat that step, use `npm run postinstall`. Regenerate the Mix posters after caption changes with `node scripts/mix-posters.mjs`. To regenerate only the SVG assets after changing sticker, eyewear, punchline or pattern data, run `node scripts/prepare-graphics.mjs`. Vite preview serves the last production build. See [setup](docs/setup.md) and [device checks](docs/device-validation.md).
 
 ## Implementation
 
@@ -90,7 +90,7 @@ Installation generates the local graphics, prepares WASM and downloads three mod
 - The 200 stickers and face effects include 191 Noto graphics, seven custom eyewear designs and two drawn effects. `src/effects/frames.ts` supplies 36 filters and frames. The 72 backgrounds include 18 remote photos, 18 local scenes, 14 vector patterns, 21 gradients and soft blur.
 - `reactionEngine.ts` checks seven hand poses and seven face cues. It waits for sustained readings, tolerates a single mismatch and rejects ambiguous hand poses. `trackingLoop.ts` runs the face and hand models within the device budget. Sticker anchors follow head movement and roll.
 - With a background enabled, capture freezes a camera frame and computes a fresh mask from those pixels. An unavailable mask blocks export. The effects and reaction are drawn on top of the resulting scene.
-- `src/catalog.ts` maps 267 images, 9 GIFs or GIF-format loops, 19 videos and 5 sound effects to the cues. The 150 Memisite originals are served from this site. Existing media IDs and version 1 setup files remain compatible.
+- `src/catalog.ts` maps 2,283 images (including the 2,016 Mix variations), 9 GIFs or GIF-format loops, 19 videos and 5 sound effects to the cues. The 150 earlier Memisite originals and the new Mix posters are served from this site. Existing media IDs and version 1 setup files remain compatible.
 - `vercel.json` maps fixed CDN paths to reviewed Imgflip and Unsplash assets. `vite.config.ts` mirrors these routes locally. Keep both the catalog and the route list in sync. Do not add an unrestricted proxy.
 - `npm run test:all` checks TypeScript, all test files and the production build. Tests cover the camera and model lifecycle, gesture stability, media mappings, local setups, capture, download and layout contracts. Test physical devices separately.
 

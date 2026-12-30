@@ -29,7 +29,7 @@
 .match-camera span[data-active=true] {color:var(--accent)}
 .match-page [role=alert] {color:#ffbe95;margin-top:10px}
 .match-page .match-sensor {pointer-events:none;position:absolute;opacity:0;width:1px;height:1px}
-.match-result {padding:12px;border-radius:26px;background:#16181a;border:1px solid #343739;box-shadow:0 16px 52px #0005}
+.match-result {scroll-margin-block:16px;padding:12px;border-radius:26px;background:#16181a;border:1px solid #343739;box-shadow:0 16px 52px #0005}
 .match-print {overflow:hidden;border-radius:16px;aspect-ratio:1;background:#222}
 .match-print img {display:block;width:100%;height:100%;object-fit:contain}
 .match-meta {font-weight:650;font-size:14px;color:#c6c8cb;padding:5px 4px 5px 8px}

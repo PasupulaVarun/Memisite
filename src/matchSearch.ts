@@ -1,7 +1,7 @@
 import { mixes, type Mix } from './mixes';
 
 // Sparse TF-IDF vectors. Compute once, when a user first searches. No remote queries.
-const ignored = new Set('a i my he she we your you our in on for of an and the at with me just when it to is a that this as got get was am are so did want like give show find about meme memes mix original tomorrow yesterday today gone here now really out only from into'.split(' '));
+const ignored = new Set('a i my he she we your you our in on for of an and the at with me just when it to is a that this as got get was am are so did want like give show find about meme memes mix original tomorrow yesterday today gone here now really out only from into feel feeling too been would could more really something anything'.split(' '));
 const families = [
   'exams exam test tests quiz midterm midterms paper finals final marks grades gpa marksheet results viva',
   'college campus university school student students lecture class professor teacher sir lab',
@@ -37,6 +37,27 @@ function vector(text:string) {
   }
   return values;
 }
+// Context matters when a single word is shared across situations. For instance,
+// "passed my exam" and "all tests passed" should not lead to the same set.
+function situation(text:string) {
+  const academic = /\b(exams?|viva|class|marks|college|assignments?|homework|quiz|gpa|semester|midterms?|finals?|grades?)\b/.test(text);
+  const tech = /\b(bugs?|code|build|python|java|server|deploy|compile[ds]?|computer|software)\b/.test(text);
+  const failure = /\b(fail(?:ed|ing)?|failure|broke|broken|crash(?:ed|es)?|lost|bad|low|didn['’]?t pass|did not pass|not working|doesn['’]?t work)\b/.test(text);
+  const success = /\b(fixed|solved|pass(?:ed)?|works?|worked|win|won|success|aced|cleared)\b/.test(text);
+  if (tech) {
+    if (failure) return 'panic';
+    if (success) return 'green';
+  }
+  if (academic) {
+    if (failure) return 'study';
+    if (success) return 'passed';
+    if (/\b(cancelled|canceled|finished|done|over|submitted|completed)\b/.test(text)) return 'done';
+    if (/\b(tomorrow|upcoming|soon|tonight|nervous|scared|sudden)\b/.test(text)) return 'marks';
+  }
+  if (/\b(late|overslept|missed the bus)\b/.test(text)) return 'late';
+  if (/\b(wifi|wi-fi|internet)\b/.test(text) && /\b(died|down|lost|slow|gone|dropped)\b/.test(text)) return 'lowbattery';
+}
+
 function buildIndex() {
   const index = mixes.map(item=>({
     item, words:vector(item.name+' '+item.tags), context:vector(item.tags), title:vector(item.setup), size:0,
@@ -60,15 +81,16 @@ let cache: ReturnType<typeof buildIndex> | undefined;
 export function matchText(query:string): Mix[] {
   const {index,scale} = cache ??= buildIndex();
   const text=query.slice(0,160).toLowerCase().trim();
+  const intent=situation(text);
   const words=vector(text);
   const length=scale(words);
   const ranked = index.map(({item,words:doc,title,context,size})=>{
     let dot=0;
     for (const [word,n] of words) dot+=n*(doc.get(word)??0);
-    let bonus = 0;
+    let bonus = item.pack===intent ? 1 : 0;
     if (dot>0) {
       const setup=item.setup.toLowerCase();
-      if (setup===text) bonus=1;
+      if (setup===text) bonus+=2;
       else if (text.length>3 && setup.includes(text)) bonus=.32;
       for (const word of words.keys()) {
         if (context.has(word)) bonus+=word.startsWith('@') ? .12 : .075;
