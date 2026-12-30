@@ -5,6 +5,7 @@ import { mixes, MixDeck, pools } from '../src/mixes';
 import { matchText } from '../src/matchSearch';
 import { byId, findMemes } from '../src/catalog';
 import { mediaById } from '../src/project';
+import { readReel, reelPath } from '../src/reel';
 import { cueIds } from '../reactionEngine';
 
 test('every original caption pairing resolves to a self-contained poster, library and editor source',()=>{
@@ -40,4 +41,11 @@ test('local situation search prefers relevant captions and leaves unknown querie
   assert.equal(matchText('snooze')[0].pack,'sleep');
   assert.deepEqual(matchText('zxwyunknown'),[]);
   assert.deepEqual(matchText('   '),[]);
+});
+test('editable link uses only bounded public mix and loop IDs',()=>{
+  const cuts=[{id:'mix-green-11',seconds:1.5},{id:'card-friday',seconds:2}];
+  assert.deepEqual(readReel(reelPath(cuts)),cuts);
+  for(const bad of ['mix-green-11~0','mix-green-11~4.5','https://test.org~2','shared-000~2',
+      'mix-fake-00~1','card-friday~2,secret~1',Array(9).fill('card-friday~1').join(',')])
+    assert.deepEqual(readReel('#match/reel/'+bad),[]);
 });

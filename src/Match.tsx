@@ -8,6 +8,7 @@ import { cues } from '../reactionEngine';
 import { blankModel } from './adaptiveProfile';
 import { LiveReactions } from './reactionSample';
 import { downloadFile } from './labMedia';
+import Reel from './Reel';
 import { Favorite } from './Media';
 import { mixes, MixDeck, themes, type Mix } from './mixes';
 import { matchText } from './matchSearch';
@@ -181,6 +182,7 @@ export default function Match({settings}: {settings: Settings}) {
           {error && <p role="alert">{error}</p>}
         </section>
       </div>
+      <Reel item={item} stop={stop}/>
     </main>
   );
 }

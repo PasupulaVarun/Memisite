@@ -5,6 +5,8 @@ import json
 import os
 import re
 import struct
+import subprocess
+import tempfile
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -78,6 +80,33 @@ with sync_playwright() as pw:
         click("Next meme")
         assert first != matched.get_attribute("src")
         assert p.evaluate("window.cams") == 0
+        click("Add this meme")
+        click("Add clip")
+        click("Move up 2")
+        p.get_by_label("Duration 1",exact=True).press("ArrowLeft")
+        click("Copy edit link")
+        share = p.get_by_label("Editable reel link").input_value()
+        assert share.startswith(BASE+"#match/reel/card-friday~1.5,mix-"), share
+        assert "All tests" not in share
+        p.goto(share)
+        expect(p.get_by_label("Duration 1",exact=True)).to_have_value("1.5")
+        expect(p.locator(".mix-reel li")).to_have_count(2)
+        check_width()
+        click("Render reel")
+        expect(btn("Save video")).to_be_visible(timeout=45000)
+        movie = download("Save video")
+        with tempfile.NamedTemporaryFile() as output:
+            output.write(movie)
+            output.flush()
+            probe = subprocess.check_output(["ffprobe","-v","error","-show_entries",
+                "stream=codec_type,width,height:format=duration:frame=best_effort_timestamp_time",
+                "-of","json",output.name])
+        meta=json.loads(probe)
+        assert meta["streams"] == [{"codec_type":"video","width":720,"height":720}], meta
+        assert len(meta["frames"]) == 84, meta
+        assert abs(float(meta["format"]["duration"])-3.5)<0.1, meta
+        assert p.evaluate("window.cams") == 0
+        print("PASS editable link roundtrip, reorder and silent 3.5s video export",flush=True)
         link("Edit")
         expect(p.get_by_label("Project name")).to_be_visible()
         expect(p.locator(".lab-square canvas")).to_be_visible()

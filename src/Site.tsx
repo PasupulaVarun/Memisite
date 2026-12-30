@@ -201,7 +201,7 @@ export default function Site() {
           </div>
         </div>
       </header>
-      {page==='match' ? <Suspense fallback={<p className="waiting" role="status">Opening Meme Match…</p>}><Match key={selectedId} settings={settings}/></Suspense> : page==='lab'||page==='space'||page==='arena'?<Suspense fallback={<p className="waiting" role="status">Opening workspace…</p>}>{page==='lab'?<Lab key={path} path={path} seed={seed}/>:page==='arena'?<Arena/>:<MySpace favorites={saved.size}/>}</Suspense>:page === 'demo' ? (
+      {page==='match' ? <Suspense fallback={<p className="waiting" role="status">Opening Meme Match…</p>}><Match key={path} settings={settings}/></Suspense> : page==='lab'||page==='space'||page==='arena'?<Suspense fallback={<p className="waiting" role="status">Opening workspace…</p>}>{page==='lab'?<Lab key={path} path={path} seed={seed}/>:page==='arena'?<Arena/>:<MySpace favorites={saved.size}/>}</Suspense>:page === 'demo' ? (
         <Suspense fallback={<p className="waiting" role="status">Opening demo…</p>}>
           <Demo key={selectedId} initial={selected} settings={settings} useInStudio={(item, caption, cue) => {
             setHandoff({ id: item.id, caption, cue });
