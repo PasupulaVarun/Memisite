@@ -1,7 +1,7 @@
 {
   "name": "memisite",
   "private": true,
-  "version": "2.1.0-beta.1",
+  "version": "2.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "setup:vision": "node scripts/setup-vision-assets.mjs",
-    "postinstall": "npm run setup:vision",
+    "postinstall": "npm run setup:vision && node scripts/mix-posters.mjs",
     "test:gesture": "node --import tsx --test tests/gestureEngine.test.ts",
     "test:capture": "node --import tsx --test tests/captureImage.test.ts",
     "test:device": "node --import tsx --test tests/deviceSegmentation.test.ts tests/cameraShutdown.test.ts",
@@ -37,7 +37,7 @@
     "mediabunny": "1.66.8",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "sharp": "0.34.5"
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@iconify-json/noto": "1.2.10",

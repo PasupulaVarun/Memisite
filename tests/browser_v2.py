@@ -5,6 +5,8 @@ import json
 import os
 import re
 import struct
+import subprocess
+import tempfile
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -61,6 +63,56 @@ with sync_playwright() as pw:
 
     try:
         go("home")
+        link("Meme Match")
+        expect(p.get_by_label("What happened?")).to_be_visible()
+        for w,h in [(320,610),(390,844),(768,1024),(1280,800)]:
+            p.set_viewport_size({"width":w,"height":h})
+            check_width()
+        p.set_viewport_size({"width":390,"height":844})
+        p.get_by_label("What happened?").fill("All tests passed")
+        click("Match")
+        matched = p.locator(".match-print img")
+        expect(matched).to_have_attribute("alt", re.compile("^All tests passed"))
+        first = matched.get_attribute("src")
+        assert first.startswith("/media/mix/mix-green-")
+        png = download("Save PNG")
+        assert struct.unpack(">II", png[16:24]) == (720,720)
+        click("Next meme")
+        assert first != matched.get_attribute("src")
+        assert p.evaluate("window.cams") == 0
+        click("Add this meme")
+        click("Add clip")
+        click("Move up 2")
+        p.get_by_label("Duration 1",exact=True).press("ArrowLeft")
+        click("Copy edit link")
+        share = p.get_by_label("Editable reel link").input_value()
+        assert share.startswith(BASE+"#match/reel/card-friday~1.5,mix-"), share
+        assert "All tests" not in share
+        p.goto(share)
+        expect(p.get_by_label("Duration 1",exact=True)).to_have_value("1.5")
+        expect(p.locator(".mix-reel li")).to_have_count(2)
+        check_width()
+        click("Render reel")
+        expect(btn("Save video")).to_be_visible(timeout=45000)
+        movie = download("Save video")
+        with tempfile.NamedTemporaryFile() as output:
+            output.write(movie)
+            output.flush()
+            probe = subprocess.check_output(["ffprobe","-v","error","-show_entries",
+                "stream=codec_type,width,height:format=duration:frame=best_effort_timestamp_time",
+                "-of","json",output.name])
+        meta=json.loads(probe)
+        assert meta["streams"] == [{"codec_type":"video","width":720,"height":720}], meta
+        assert len(meta["frames"]) == 84, meta
+        assert abs(float(meta["format"]["duration"])-3.5)<0.1, meta
+        assert p.evaluate("window.cams") == 0
+        print("PASS editable link roundtrip, reorder and silent 3.5s video export",flush=True)
+        link("Edit")
+        expect(p.get_by_label("Project name")).to_be_visible()
+        expect(p.locator(".lab-square canvas")).to_be_visible()
+        assert p.evaluate("window.cams") == 0
+        print("PASS camera-free situation matching, layout, PNG and editor", flush=True)
+        go("home")
         link("Try demo")
         expect(p.locator(".quick-art canvas")).to_be_visible()
         assert p.evaluate("window.cams") == 0
@@ -105,7 +157,7 @@ with sync_playwright() as pw:
         click("Feedback & diagnostics")
         report = json.loads(download("Download report"))
         assert set(report) == {"category", "context", "feedback", "note", "version"}, report
-        p.get_by_role("checkbox").last.check()
+        p.get_by_label("Include inference speed", exact=False).check()
         report = json.loads(download("Download report"))
         assert set(report["diagnostics"]) == {
             "inferenceRate",
@@ -245,6 +297,83 @@ export async function createMediaPipeBackend() {return {
             "PASS simulated video stream with mocked tracker, feedback, pinning, photo review, cleanup",
             flush=True,
         )
+        go("match")
+        click("Live match")
+        p.evaluate("window.rejectCamera=true")
+        click("Start camera")
+        expect(p.get_by_text("Camera access is blocked", exact=False)).to_be_visible()
+        p.evaluate("window.rejectCamera=false")
+        setpose("grin")
+        click("Start camera")
+        expect(p.locator(".match-meta")).to_contain_text("Smile matched")
+        assert p.locator(".match-sensor").evaluate("v=>getComputedStyle(v).opacity") == "0"
+        poster = p.locator(".match-print img")
+        live_png = download("Save PNG")
+        expected = poster.evaluate("""im=>{
+          const c=document.createElement('canvas');c.width=c.height=720;
+          c.getContext('2d').drawImage(im,0,0,720,720);
+          return c.toDataURL().split(',')[1]
+        }""")
+        assert live_png == base64.b64decode(expected)
+        setpose("rest")
+        p.wait_for_timeout(1300)
+        setpose("thumb")
+        expect(p.locator(".match-meta")).to_contain_text("Thumbs up matched")
+        click("No camera")
+        off()
+        assert storage() == {}
+        print("PASS live match, meme-only PNG parity, no training and camera release", flush=True)
+        go("train")
+        link("Held-out benchmark")
+        p.get_by_label("Save progress in this tab", exact=False).check()
+        p.get_by_label("OS version").fill("synthetic")
+        p.get_by_label("Browser version").fill("chromium")
+        p.get_by_label("These trials were not used", exact=False).check()
+        setpose("rest")
+        click("Start camera")
+        click("Record trial")
+        data = json.loads(download("Download benchmark"))
+        device = data["devices"][0]
+        row = device["conditions"][0]["trials"][0]
+        assert data["schema"] == 2 and device["source"] == "synthetic"
+        assert row["observed"] and row["live"] == "none" and row["latencyMs"] is None, row
+        assert "values" not in row and "landmarks" not in row and storage() == {}
+        link("Back to training")
+        expect(p.locator(".train-tools")).to_be_visible()
+        off()
+        print("PASS benchmark export, frozen profile and release", flush=True)
+        link("Held-out benchmark")
+        expect(p.get_by_text("Restored 1 completed trial", exact=False)).to_be_visible()
+        expect(p.get_by_label("OS version")).to_have_value("synthetic")
+        assert json.loads(download("Download benchmark")) == data
+        prompt = p.locator("main strong").inner_text()
+        p.reload()
+        expect(p.get_by_text("Restored 1 completed trial", exact=False)).to_be_visible()
+        assert p.locator("main strong").inner_text() == prompt
+        assert p.evaluate("window.cams") == 0
+        click("Start camera")
+        click("Record trial")
+        p.reload()
+        expect(p.get_by_text("A trial was interrupted", exact=False)).to_be_visible()
+        expect(btn("Record trial")).to_be_disabled()
+        assert json.loads(download("Download benchmark")) == data
+        p.once("dialog", lambda dialog: dialog.accept())
+        click("Discard benchmark")
+        expect(p.get_by_label("OS version")).to_have_value("")
+        expect(btn("Download benchmark")).to_be_disabled()
+        print("PASS checkpoint restore, prompt order, interrupted trial lock and discard", flush=True)
+        for cycle in range(10):
+            go("studio")
+            before = p.evaluate("window.tracks.length")
+            click("Start camera")
+            expect(btn("Stop camera")).to_be_visible()
+            assert p.evaluate("window.tracks.length") > before
+            assert p.evaluate("window.tracks.at(-1).readyState") == "live"
+            go("home")
+            expect(p.locator(".studio")).to_have_count(0)
+            assert p.evaluate("window.tracks.length") > before
+            off()
+        print("PASS 10/10 synthetic Studio exits released all camera tracks", flush=True)
         assert not errors, errors
         assert all(url.startswith((BASE, "blob:", "data:")) for _, url in requests)
         assert not [m for m, url in requests if m != "GET"], [

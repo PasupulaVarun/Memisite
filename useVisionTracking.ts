@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { createMediaPipeBackend } from './mediapipeBackend';
+import { createMediaPipeBackend, type Channels } from './mediapipeBackend';
 import { TrackingLoop } from './trackingLoop';
 import { emptyStats, VisionError, type TrackerStatus, type TrackingResult, type TrackingStats, type VisionErrorKind } from './types';
 import { VisionService } from './visionService';
@@ -11,6 +11,7 @@ export interface LatestTracking {
 }
 
 interface Options {
+  channels?: Channels;
   /** True only while tracking should run: debug on, camera live, preview playing. */
   enabled: boolean;
   /** Keep models loaded while the user reviews a captured pose. */
@@ -26,7 +27,7 @@ interface Options {
  *  - React state holds only the status and a summary that updates ~4 times a second.
  *  - Models are loaded when `enabled` becomes true and released when it becomes false or on unmount.
  */
-export function useVisionTracking({ enabled, paused, videoRef, onFrame }: Options) {
+export function useVisionTracking({ enabled, paused, videoRef, onFrame, channels = 'both' }: Options) {
   const pause = useRef(paused);
   pause.current = paused;
   const callback = useRef(onFrame);
@@ -39,10 +40,16 @@ export function useVisionTracking({ enabled, paused, videoRef, onFrame }: Option
   const latest = useRef<LatestTracking | null>(null);
   const serviceRef = useRef<VisionService | null>(null);
 
+  const previousChannels = useRef(channels);
   const getService = useCallback((): VisionService => {
-    if (!serviceRef.current) serviceRef.current = new VisionService(createMediaPipeBackend);
+    if (previousChannels.current !== channels) {
+      serviceRef.current?.dispose();
+      serviceRef.current = null;
+      previousChannels.current = channels;
+    }
+    if (!serviceRef.current) serviceRef.current = new VisionService(() => createMediaPipeBackend(channels));
     return serviceRef.current;
-  }, []);
+  }, [channels]);
 
   useEffect(() => {
     latest.current = null;

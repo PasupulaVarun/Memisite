@@ -112,26 +112,26 @@ function Hero({
       </div>
       <div className="headline">
         <div className="live-kicker">
-          <i /> LIVE MEME CAMERA · 2.1
+          <i /> MEMISITE · 2.2
         </div>
         <h1 id="headline">
-          You move.
+          Your moment.
           <br />
           <em>
-            Memes react.
+            Your meme.
             <svg className="swish" viewBox="0 0 340 25" aria-hidden="true">
               <path pathLength="1" d="M5 19 Q133 -4 334 8 Q193 6 92 21" />
             </svg>
           </em>
         </h1>
         <p>
-          Smile, wink or wave to trigger a meme.
-          <br /> Add a caption and save your shot.
+          Type a situation or match a live reaction.
+          <br /> Your face can stay off screen.
         </p>
         <div className="splash-actions">
-          <a className="pill primary" href="#studio">
-            <Camera size={21} strokeWidth={2.3} />
-            Live camera
+          <a className="pill primary" href="#match">
+            <ArrowRight size={21} strokeWidth={2.3} />
+            Meme Match
           </a>
           <a className="pill secondary" href="#demo">
             <CirclePlay size={20} />
@@ -139,7 +139,7 @@ function Hero({
           </a>
         </div>
         <div className="demo-note">
-          No camera needed for the demo
+          No training or camera required
           <button onClick={help}><CircleHelp size={15}/> How it works</button>
         </div>
       </div>
@@ -197,6 +197,7 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
             )}
           </div>
         </div>
+        {page === 'library' && !community && <a className="more-link" href="#match">Match a situation or live reaction <ArrowRight size={16}/></a>}
         {page === 'library' && <CommunityTools feed={feed} community={community}
           toggle={enabled=>{setCommunity(enabled);reset();}} useMeme={useMeme}/>}
         <div className="library-tools">
@@ -333,6 +334,7 @@ export function Gallery({ page, settings, help, toggleMotion }: Props) {
                 Use in Studio
               </button>
               {selected.credit==='Memisite' && <a className="pill secondary" href={'#lab/new/'+selected.id}><Clapperboard size={17}/> Edit in Meme Lab</a>}
+              {selected.id.startsWith('mix-') && <a className="pill secondary" href={'#match/'+selected.id}>Meme only</a>}
               {selected.credit === 'Memisite' && selected.poster.endsWith('.webp') && (
                 <a className="pill secondary" href={'#demo/' + selected.id}>
                   <PencilLine size={17} /> Add caption

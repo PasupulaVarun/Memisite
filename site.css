@@ -1725,3 +1725,12 @@ dialog::backdrop {
     min-height: 36px;
   }
 }
+
+/* Preserve both caption bands in non-square tiles, the camera and the editor. */
+.media.mix-art img {object-fit:contain;background:#151421}
+.reaction-overlay.reaction-mix {aspect-ratio:1;width:36%;max-width:310px}
+.react-current strong, .detail-caption h2, .tile-title {overflow-wrap:anywhere}
+@media(max-width:480px) {
+  .splash-actions .pill {padding-inline:12px}
+  .react-current strong {font-size:14px}
+}

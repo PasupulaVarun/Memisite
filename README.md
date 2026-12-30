@@ -1,8 +1,16 @@
-# Memisite 2.1
+# Memisite 2.2
 
-[Open Memisite](https://memisite26.vercel.app/) · [Train your reactions](https://memisite26.vercel.app/#train) · [Live Studio](https://memisite26.vercel.app/#studio) · [Meme library](https://memisite26.vercel.app/#library)
+[Open Meme Match](https://memisite26.vercel.app/#match) · [Open Memisite](https://memisite26.vercel.app/) · [Train your reactions](https://memisite26.vercel.app/#train) · [Live Studio](https://memisite26.vercel.app/#studio) · [Meme library](https://memisite26.vercel.app/#library)
 
 Memisite pairs visible face movements and hand poses with images, silent loops and optional sound effects. It uses React, TypeScript, Vite, MediaPipe Tasks Vision and the Web Audio API. The camera and microphone are never requested on page load.
+
+## New in 2.2
+
+- **No camera** opens first in Meme Match. Type a situation or use a suggestion to find captioned images. Local TF-IDF ranking combines shared words with curated topic and synonym groups. Short phrases work best. PNG export uses the meme alone.
+- **Live match** requires a separate Start camera action. Choose face, hands or both before starting. This mode uses the pretrained [Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js) and [Gesture Recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer/web_js) in the browser without a calibration step. The camera preview stays hidden, even when tracking fails. No account, microphone, training data or camera capture is required for text matching. The regular Studio still shows and captures the camera. Turn off Shuffle matching memes to return to fixed picks.
+- **Meme Mix** includes 2,016 local caption pairs drawn from 56 themed sets, with six setups and six replies each. The generator embeds artwork from 71 existing illustrations during installation. The 14 reaction pools contain 144 variants each. These are captioned variations, not 2,016 independent base photographs. The catalog, favorites, Studio, Meme Lab and Match share IDs.
+- **Reaction reel** combines up to eight selected meme cards and local animated clips. Set each duration from one to four seconds and reorder before rendering. Output is a silent 720 × 720 video at 24 fps. Browser codecs determine whether MP4 or WebM is available. Copy the edit link before leaving the page. It holds only the built-in selections and timing in a URL fragment. Anyone with the link can open that snapshot. Changes do not propagate automatically between devices. Local Lab drafts and personal images remain separate.
+- Run the browser suites in the order shown in [the verification workflow](.github/workflows/verify.yml). The real-model smoke check loads the same local WASM and task files as the app and replays public Google MediaPipe test fixtures in memory. Repeated stills validate integration only. See the [physical benchmark protocol](docs/release-acceptance.md) for measuring held-out F1, camera latency, neutral triggers, exits and long sessions. No device performance is certified by this build.
 
 ## New in 2.1
 
@@ -74,7 +82,7 @@ npm run test:all
 npm run preview
 ```
 
-Installation generates the local graphics, prepares WASM and downloads three models from Google. To repeat that step, use `npm run setup:vision`. To regenerate only the SVG assets after changing sticker, eyewear, punchline or pattern data, run `node scripts/prepare-graphics.mjs`. Vite preview serves the last production build. See [setup](docs/setup.md) and [device checks](docs/device-validation.md).
+Installation generates the local graphics, prepares WASM and downloads three models from Google. To repeat that step, use `npm run postinstall`. Regenerate the Mix posters after caption changes with `node scripts/mix-posters.mjs`. To regenerate only the SVG assets after changing sticker, eyewear, punchline or pattern data, run `node scripts/prepare-graphics.mjs`. Vite preview serves the last production build. See [setup](docs/setup.md) and [device checks](docs/device-validation.md).
 
 ## Implementation
 
@@ -82,7 +90,7 @@ Installation generates the local graphics, prepares WASM and downloads three mod
 - The 200 stickers and face effects include 191 Noto graphics, seven custom eyewear designs and two drawn effects. `src/effects/frames.ts` supplies 36 filters and frames. The 72 backgrounds include 18 remote photos, 18 local scenes, 14 vector patterns, 21 gradients and soft blur.
 - `reactionEngine.ts` checks seven hand poses and seven face cues. It waits for sustained readings, tolerates a single mismatch and rejects ambiguous hand poses. `trackingLoop.ts` runs the face and hand models within the device budget. Sticker anchors follow head movement and roll.
 - With a background enabled, capture freezes a camera frame and computes a fresh mask from those pixels. An unavailable mask blocks export. The effects and reaction are drawn on top of the resulting scene.
-- `src/catalog.ts` maps 267 images, 9 GIFs or GIF-format loops, 19 videos and 5 sound effects to the cues. The 150 Memisite originals are served from this site. Existing media IDs and version 1 setup files remain compatible.
+- `src/catalog.ts` maps 2,283 images (including the 2,016 Mix variations), 9 GIFs or GIF-format loops, 19 videos and 5 sound effects to the cues. The 150 earlier Memisite originals and the new Mix posters are served from this site. Existing media IDs and version 1 setup files remain compatible.
 - `vercel.json` maps fixed CDN paths to reviewed Imgflip and Unsplash assets. `vite.config.ts` mirrors these routes locally. Keep both the catalog and the route list in sync. Do not add an unrestricted proxy.
 - `npm run test:all` checks TypeScript, all test files and the production build. Tests cover the camera and model lifecycle, gesture stability, media mappings, local setups, capture, download and layout contracts. Test physical devices separately.
 

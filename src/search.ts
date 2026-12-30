@@ -66,6 +66,7 @@ function index(item: Meme) {
   return { title, words: new Set(words), all: words.join(' ') };
 }
 const topics = {
+  'Meme Mix': 'mix',
   'College life':
     'college campus class exam hostel viva assignment study lab attendance teacher lecture homework project syllabus classmate semester university',
   Tech: 'coding code debug debugging developer github laptop computer tech git software coding bugs engineer programmer compiled',
@@ -84,6 +85,7 @@ export function searchMedia(
   saved?: Set<string>,
   category: Category = 'All',
 ) {
+  if (!query.trim() && type === 'All' && !saved && category === 'All') return source.slice();
   const phrase = clean(query),
     raw = tokens(query),
     meaningful = raw.filter((t) => !stop.has(t));

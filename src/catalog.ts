@@ -1,6 +1,7 @@
 import { localTest } from './localTest';
 import type { Cue } from '../reactionEngine';
 import { searchMedia, type Category } from './search';
+import { mixes } from './mixes';
 import { originals } from './originals';
 
 export const sounds = {
@@ -271,6 +272,7 @@ for (let i = 0; i < Math.max(existing.length, originals.length); i++) {
   if (existing[i]) catalog.push(existing[i]);
   if (originals[i]) catalog.push(originals[i]);
 }
+catalog.push(...mixes);
 export const byId = new Map(catalog.map((item) => [item.id, item]));
 export const defaultPicks: Record<Cue, string> = {
   smile: '7za4ve',

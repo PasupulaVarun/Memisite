@@ -34,14 +34,15 @@ function toLandmarks(points: RawLandmark[]): Landmark[] {
 
 type Delegate = 'GPU' | 'CPU';
 
-export async function createMediaPipeBackend(): Promise<LandmarkerBackend> {
+export type Channels = 'both' | 'face' | 'hands';
+export async function createMediaPipeBackend(channels: Channels = 'both'): Promise<LandmarkerBackend> {
   if (typeof WebAssembly === 'undefined') throw new VisionError('unsupported');
 
   const { FilesetResolver, FaceLandmarker, GestureRecognizer } = await import('@mediapipe/tasks-vision');
   const fileset = await FilesetResolver.forVisionTasks(WASM_PATH);
 
   async function create(delegate: Delegate) {
-    const face = await FaceLandmarker.createFromOptions(fileset, {
+    const face = channels === 'hands' ? null : await FaceLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: FACE_MODEL, delegate },
       runningMode: 'VIDEO',
       numFaces: 1,
@@ -52,7 +53,7 @@ export async function createMediaPipeBackend(): Promise<LandmarkerBackend> {
       outputFacialTransformationMatrixes: false,
     });
     try {
-      const hand = await GestureRecognizer.createFromOptions(fileset, {
+      const hand = channels === 'face' ? null : await GestureRecognizer.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: HAND_MODEL, delegate },
         runningMode: 'VIDEO',
         numHands: 2,
@@ -62,7 +63,7 @@ export async function createMediaPipeBackend(): Promise<LandmarkerBackend> {
       });
       return { face, hand };
     } catch (err) {
-      face.close(); // never leave half a pair alive
+      face?.close(); // never leave half a pair alive
       throw err;
     }
   }
@@ -79,6 +80,7 @@ export async function createMediaPipeBackend(): Promise<LandmarkerBackend> {
 
   return {
     detectFaces(source, timestampMs): FaceTrack[] {
+      if (!face) return [];
       const result = face.detectForVideo(source, timestampMs);
       return result.faceLandmarks.map((points: RawLandmark[], index) => ({
         shapes: Object.fromEntries(
@@ -90,6 +92,7 @@ export async function createMediaPipeBackend(): Promise<LandmarkerBackend> {
     },
 
     detectHands(source, timestampMs): HandTrack[] {
+      if (!hand) return [];
       const result = hand.recognizeForVideo(source, timestampMs) as {
         landmarks: RawLandmark[][];
         gestures: RawCategory[][];
@@ -112,8 +115,8 @@ export async function createMediaPipeBackend(): Promise<LandmarkerBackend> {
     close() {
       if (closed) return;
       closed = true;
-      face.close();
-      hand.close();
+      face?.close();
+      hand?.close();
     },
   };
 }

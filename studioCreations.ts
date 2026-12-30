@@ -7,7 +7,7 @@ import type { CaptionSettings } from './captionConfig';
 import type { GestureConfig, GestureMapping } from './gestureEngine';
 
 export interface StudioCreationSnapshot {
-  reactions?: { auto: boolean; choices: Record<Cue, string>; activeId?: string };
+  reactions?: { auto: boolean; rotate?: boolean; choices: Record<Cue, string>; activeId?: string };
   selectedEffectId: string | null;
   captionSettings: CaptionSettings;
   gestureEnabled: boolean;
@@ -42,6 +42,7 @@ function isSnapshot(value: unknown): value is StudioCreationSnapshot {
   if (value.reactions !== undefined) {
     const options = value.reactions;
     if (!isRecord(options) || typeof options.auto !== 'boolean') return false;
+    if (options.rotate !== undefined && typeof options.rotate !== 'boolean') return false;
     const choices = options.choices;
     if (
       !isRecord(choices) ||

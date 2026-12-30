@@ -208,6 +208,7 @@ export default function Training({ motion, toggleMotion, startTesting = false }:
         <div>
           <h1>Train your reactions</h1>
           <p>New here? <a href="#train/setup">Try quick setup</a> or react to a card below.</p>
+          <a href="#train/benchmark">Held-out benchmark</a>
         </div>
         <div className="train-tools">
           <label>
