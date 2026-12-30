@@ -247,9 +247,10 @@ export async function createMediaPipeBackend() {return {
         )
         go("train")
         link("Held-out benchmark")
+        p.get_by_label("Save progress in this tab", exact=False).check()
         p.get_by_label("OS version").fill("synthetic")
         p.get_by_label("Browser version").fill("chromium")
-        p.get_by_role("checkbox").last.check()
+        p.get_by_label("These trials were not used", exact=False).check()
         setpose("rest")
         click("Start camera")
         click("Record trial")
@@ -263,6 +264,26 @@ export async function createMediaPipeBackend() {return {
         expect(p.locator(".train-tools")).to_be_visible()
         off()
         print("PASS benchmark export, frozen profile and release", flush=True)
+        link("Held-out benchmark")
+        expect(p.get_by_text("Restored 1 completed trial", exact=False)).to_be_visible()
+        expect(p.get_by_label("OS version")).to_have_value("synthetic")
+        assert json.loads(download("Download benchmark")) == data
+        prompt = p.locator("main strong").inner_text()
+        p.reload()
+        expect(p.get_by_text("Restored 1 completed trial", exact=False)).to_be_visible()
+        assert p.locator("main strong").inner_text() == prompt
+        assert p.evaluate("window.cams") == 0
+        click("Start camera")
+        click("Record trial")
+        p.reload()
+        expect(p.get_by_text("A trial was interrupted", exact=False)).to_be_visible()
+        expect(btn("Record trial")).to_be_disabled()
+        assert json.loads(download("Download benchmark")) == data
+        p.once("dialog", lambda dialog: dialog.accept())
+        click("Discard benchmark")
+        expect(p.get_by_label("OS version")).to_have_value("")
+        expect(btn("Download benchmark")).to_be_disabled()
+        print("PASS checkpoint restore, prompt order, interrupted trial lock and discard", flush=True)
         for cycle in range(10):
             go("studio")
             before = p.evaluate("window.tracks.length")

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useCamera } from '../useCamera';
 import { useVisionTracking } from '../useVisionTracking';
 import { cueIds, cues, type Cue } from '../reactionEngine';
-import type { Label } from '../poseLearning';
+import { currentProfile, type Label } from '../poseLearning';
 import { readProfile } from './adaptiveProfile';
 import { LiveReactions } from './reactionSample';
 import { byId, defaultPicks } from './catalog';
@@ -38,10 +38,47 @@ function finish(t: ReturnType<typeof begin>, id: string) {
     latencyMs: correct && t.painted !== null && t.stable !== null ? Math.ceil(t.painted - t.stable) : null,
   };
 }
+type Row = ReturnType<typeof finish>;
+interface Checkpoint {
+  profile: string;
+  decks: Label[][];
+  rows: Row[];
+  light: number;
+  device: string;
+  browser: string;
+  os: string;
+  pending: boolean;
+}
+const checkpointKey = 'memisite:benchmark:tab:v1:' + (localTest ? 'synthetic' : 'preview');
+async function profileKey(model: ReturnType<typeof readProfile>) {
+  const { examples, speed, adjustments } = model;
+  const bytes = new TextEncoder().encode(JSON.stringify([currentProfile(), examples, speed, adjustments]));
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).join('.');
+}
+function restore(raw: string): Checkpoint {
+  const saved: Checkpoint = JSON.parse(raw);
+  const expected = shuffled().sort().join(',');
+  if (!Array.isArray(saved.decks) || saved.decks.length !== lights.length ||
+      !saved.decks.every(d => Array.isArray(d) && [...d].sort().join(',') === expected) ||
+      !Array.isArray(saved.rows) || !Number.isInteger(saved.light) || !lights[saved.light] ||
+      typeof saved.pending !== 'boolean' || !saved.os.trim() || !saved.browser.trim() ||
+      !['android-chrome','mac-chrome','mac-safari','iphone-safari'].includes(saved.device)) {
+    throw new Error('Invalid checkpoint');
+  }
+  const counts = lights.map(() => 0);
+  for (const row of saved.rows) {
+    const i = lights.findIndex(l => row.id.startsWith(l + '-'));
+    if (i < 0 || row.id !== lights[i] + '-' + counts[i] || !row.truth ||
+        row.truth !== saved.decks[i][counts[i]++] || typeof row.observed !== 'boolean') {
+      throw new Error('Invalid trial sequence');
+    }
+  }
+  return saved;
+}
 export default function Benchmark() {
   const camera = useCamera();
   const [model] = useState(readProfile);
-  const [decks] = useState(() => lights.map(shuffled));
+  const [decks, setDecks] = useState(() => lights.map(shuffled));
   const [rows, setRows] = useState<ReturnType<typeof finish>[]>([]);
   const [device, setDevice] = useState('android-chrome');
   const [os, setOS] = useState('');
@@ -51,6 +88,56 @@ export default function Benchmark() {
   const [running, setRunning] = useState(false);
   const [reaction, setReaction] = useState<Cue | null>(null);
   const [notice, setNotice] = useState('');
+  const [save, setSave] = useState(false);
+  const [signature, setSignature] = useState('');
+  const [recovery, setRecovery] = useState<'loading'|'off'|'available'|'blocked'|'failed'|'interrupted'>('loading');
+  useEffect(() => {
+    let cancelled = false;
+    profileKey(model).then(key => {
+      if (cancelled) return;
+      setSignature(key);
+      const raw = sessionStorage.getItem(checkpointKey);
+      if (!raw) return setRecovery('available');
+      setRecovery('blocked');
+      const saved = restore(raw);
+      if (saved.profile !== key) return;
+      setDecks(saved.decks);
+      setRows(saved.rows);
+      setDevice(saved.device);
+      setOS(saved.os);
+      setBrowser(saved.browser);
+      setLight(saved.light);
+      setHeld(true);
+      setSave(true);
+      setRecovery(saved.pending ? 'interrupted' : 'available');
+      setNotice('Restored ' + saved.rows.length + (saved.rows.length === 1 ? ' completed trial' : ' completed trials') + '. Check lighting before continuing.');
+    }).catch(() => {
+      if (!cancelled) setRecovery(old => old === 'blocked' ? old : 'off');
+    });
+    return () => { cancelled = true; };
+  }, [model]);
+  function checkpoint(next: Row[], pending: boolean) {
+    if (!save) return true;
+    const state: Checkpoint = {profile:signature, decks, rows:next, light, device, os, browser, pending};
+    try {
+      sessionStorage.setItem(checkpointKey, JSON.stringify(state));
+      return true;
+    } catch {
+      setRecovery('failed');
+      return false;
+    }
+  }
+  function reset() {
+    if (!window.confirm('Discard this benchmark and its saved progress? Download your results first.')) return;
+    try {
+      if (recovery !== 'off') sessionStorage.removeItem(checkpointKey);
+    } catch {
+      setRecovery('failed');
+      return;
+    }
+    camera.stop();
+    window.location.reload();
+  }
   const trial = useRef<ReturnType<typeof begin> | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -107,7 +194,7 @@ export default function Benchmark() {
     };
   }, []);
   function record() {
-    if (!truth || trial.current) return;
+    if (!truth || trial.current || !checkpoint(rows, true)) return;
     const t = begin(truth);
     trial.current = t;
     setRunning(true);
@@ -115,7 +202,9 @@ export default function Benchmark() {
     timer.current = window.setTimeout(() => {
       trial.current = null;
       const row = finish(t, lights[light] + '-' + group.length);
-      setRows(old => [...old, row]);
+      const next = [...rows, row];
+      setRows(next);
+      checkpoint(next, false);
       setNotice(row.observed ? 'Recorded. Relax before the next trial.' : 'Incomplete tracking or display. This run cannot qualify.');
       setRunning(false);
       setReaction(null);
@@ -142,8 +231,16 @@ export default function Benchmark() {
   return <main id="main" className="wrap train-page" style={{maxWidth:660,paddingBlock:24,display:'grid',gap:14}}>
     <a href="#train" onClick={camera.stop}>Back to training</a>
     <h1>Held-out benchmark</h1>
-    <p>Profile frozen · {model.examples.length} examples · {model.speed}. Use a separate calibration session. No learning, media storage or uploads. Download before leaving. Results stay in memory.</p>
-    <fieldset disabled={active} style={{display:'flex',gap:10,flexWrap:'wrap',minWidth:0}}>
+    <p>Profile frozen · {model.examples.length} examples · {model.speed}. Use a separate calibration session. No learning, media storage or uploads. Download before closing the tab.</p>
+    {recovery === 'blocked' && <p role="alert">Saved progress is unreadable or belongs to another calibration. Restore the original profile and reload, or discard the saved run.</p>}
+    {recovery === 'interrupted' && <p role="alert">A trial was interrupted. Download the completed trials for diagnosis, then start a fresh run.</p>}
+    {recovery === 'failed' && <p role="alert">Saving failed. Download completed trials before leaving this page.</p>}
+    {recovery === 'off' && <p role="status">Tab recovery unavailable. Results stay in memory until you leave.</p>}
+    {recovery === 'available' && <label><input type="checkbox" checked={save} disabled={active}
+      onChange={e=>setSave(e.target.checked)} /> Save progress in this tab after every trial. Reload here to resume with the same profile.</label>}
+    {(active || recovery === 'blocked' || recovery === 'failed' || recovery === 'interrupted') &&
+      <button className="pill secondary" disabled={running} onClick={reset}>Discard benchmark</button>}
+    <fieldset disabled={active || recovery === 'loading' || recovery === 'blocked'} style={{display:'flex',gap:10,flexWrap:'wrap',minWidth:0}}>
       <legend>Test environment</legend>
       <select aria-label="Benchmark device" value={device} onChange={e=>setDevice(e.target.value)}>
         {['android-chrome','mac-chrome','mac-safari','iphone-safari'].map(id=><option key={id}>{id}</option>)}
@@ -166,7 +263,7 @@ export default function Benchmark() {
     </button>
     <strong>{truth ? (truth === 'none' ? 'Stay neutral for 5 seconds' : cues[truth] + ' · hold for 2.5 seconds') : 'Complete. Switch lighting or download.'}</strong>
     <p>Set the pose first, then record. Keep it steady until the trial ends. Release between trials.</p>
-    <button className="pill primary" disabled={!ready || running || !truth || !held || !os.trim() || !browser.trim()} onClick={record}>{running ? 'Measuring…' : 'Record trial'}</button>
+    <button className="pill primary" disabled={!(recovery === 'available' || recovery === 'off') || !ready || running || !truth || !held || !os.trim() || !browser.trim()} onClick={record}>{running ? 'Measuring…' : 'Record trial'}</button>
     <p aria-live="polite">{notice}</p>
     <button className="pill secondary" disabled={!rows.length || running} onClick={download}>Download benchmark</button>
     <small>Timing estimates use the first stable sample and the loaded overlay. Studio camera exits, stability and visible latency require separate device review.</small>
