@@ -61,6 +61,29 @@ with sync_playwright() as pw:
 
     try:
         go("home")
+        link("Meme Match")
+        expect(p.get_by_label("What happened?")).to_be_visible()
+        for w,h in [(320,610),(390,844),(768,1024),(1280,800)]:
+            p.set_viewport_size({"width":w,"height":h})
+            check_width()
+        p.set_viewport_size({"width":390,"height":844})
+        p.get_by_label("What happened?").fill("All tests passed")
+        click("Match")
+        matched = p.locator(".match-print img")
+        expect(matched).to_have_attribute("alt", re.compile("^All tests passed"))
+        first = matched.get_attribute("src")
+        assert first.startswith("/media/mix/mix-green-")
+        png = download("Save PNG")
+        assert struct.unpack(">II", png[16:24]) == (720,720)
+        click("Next meme")
+        assert first != matched.get_attribute("src")
+        assert p.evaluate("window.cams") == 0
+        link("Edit")
+        expect(p.get_by_label("Project name")).to_be_visible()
+        expect(p.locator(".lab-square canvas")).to_be_visible()
+        assert p.evaluate("window.cams") == 0
+        print("PASS camera-free situation matching, layout, PNG and editor", flush=True)
+        go("home")
         link("Try demo")
         expect(p.locator(".quick-art canvas")).to_be_visible()
         assert p.evaluate("window.cams") == 0
@@ -245,6 +268,28 @@ export async function createMediaPipeBackend() {return {
             "PASS simulated video stream with mocked tracker, feedback, pinning, photo review, cleanup",
             flush=True,
         )
+        go("match")
+        click("Live match")
+        setpose("grin")
+        click("Start camera")
+        expect(p.locator(".match-meta")).to_contain_text("Smile matched")
+        assert p.locator(".match-sensor").evaluate("v=>getComputedStyle(v).opacity") == "0"
+        poster = p.locator(".match-print img")
+        live_png = download("Save PNG")
+        expected = poster.evaluate("""im=>{
+          const c=document.createElement('canvas');c.width=c.height=720;
+          c.getContext('2d').drawImage(im,0,0,720,720);
+          return c.toDataURL().split(',')[1]
+        }""")
+        assert live_png == base64.b64decode(expected)
+        setpose("rest")
+        p.wait_for_timeout(1300)
+        setpose("thumb")
+        expect(p.locator(".match-meta")).to_contain_text("Thumbs up matched")
+        click("No camera")
+        off()
+        assert storage() == {}
+        print("PASS live match, meme-only PNG parity, no training and camera release", flush=True)
         go("train")
         link("Held-out benchmark")
         p.get_by_label("Save progress in this tab", exact=False).check()

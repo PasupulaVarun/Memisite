@@ -34,6 +34,7 @@ import type { Settings } from './Site';
 import { Media } from './Media';
 import { PoseCoach } from './PoseCoach';
 import { readProfile, writeProfile } from './adaptiveProfile';
+import { MixDeck } from './mixes';
 import { LiveReactions, type Match, type Sample } from './reactionSample';
 import { FeedbackReport, emptyFeedback } from './FeedbackReport';
 import RulesPanel from './RulesPanel';
@@ -54,6 +55,8 @@ const workspaceCopy: Record<StudioTab, { title: string }> = {
 };
 
 export default function App({ settings, initial, initialCaption, initialCue }: { settings: Settings; initial?: Meme; initialCaption?: CaptionSettings; initialCue?: Cue }) {
+  const [rotate, setRotate] = useState(!initial);
+  const mixDeck = useRef(new MixDeck());
   const [auto, setAuto] = useState(true);
   const [choices, setChoices] = useState(() => initialChoices(initial, initialCue));
   const [current, setCurrent] = useState<Meme | undefined>(initial);
@@ -83,6 +86,7 @@ export default function App({ settings, initial, initialCaption, initialCue }: {
     settings.play(item.sound, source === 'manual' && item.type === 'Sound');
   }
   const pick = (item: Meme, cue?: Cue) => {
+    if (cue) setRotate(false);
     if (cue) setChoices((old) => ({ ...old, [cue]: item.id }));
     show(item, cue ?? item.cue, 'manual');
     const stage = stageRef.current;
@@ -100,6 +104,7 @@ export default function App({ settings, initial, initialCaption, initialCue }: {
   };
   const restore = () => {
     clear();
+    setRotate(false);
     setChoices(initialChoices());
     setAuto(true);
   };
@@ -209,7 +214,7 @@ export default function App({ settings, initial, initialCaption, initialCue }: {
         setQuestion(null);
         setMatch(result.match);
         const cue = result.match.cue;
-        show(byId.get(choices[cue]) ?? byId.get(defaultPicks[cue])!, cue);
+        show(rotate ? mixDeck.current.next(cue) : byId.get(choices[cue]) ?? byId.get(defaultPicks[cue])!, cue);
       }
     },
   });
@@ -438,7 +443,7 @@ export default function App({ settings, initial, initialCaption, initialCue }: {
                       <ScanFace size={48} strokeWidth={1.6} />
                     </span>
                     <h2 className="stage__title">Start creating</h2>
-                    <p className="stage__text">Smile or hold a thumbs up, then relax. Capture the moment you like.</p>
+                    <p className="stage__text">Studio includes your camera in photos. Use Meme Match for meme-only results.</p>
                   </>
                 )}
                 <div className="stage__actions">
@@ -574,6 +579,8 @@ export default function App({ settings, initial, initialCaption, initialCue }: {
               auto={auto}
               choices={choices}
               current={current}
+              rotate={rotate}
+              onRotate={setRotate}
               onAuto={setAuto}
               onPick={pick}
               onClear={clear}
@@ -774,7 +781,7 @@ export default function App({ settings, initial, initialCaption, initialCue }: {
                 virtualBackgroundStyle,
                 captionEnabled,
                 frameId,
-                reactions: { auto, choices, activeId: current?.id },
+                reactions: { auto, rotate, choices, activeId: current?.id },
               }}
               onLoad={(snapshot: StudioCreationSnapshot) => {
                 if (snapshot.selectedEffectId === 'meme-caption') setSelectedEffectId(null);
@@ -793,6 +800,7 @@ export default function App({ settings, initial, initialCaption, initialCue }: {
                 setQuestion(null);
                 const saved = snapshot.reactions;
                 setAuto(saved?.auto ?? true);
+                setRotate(saved?.rotate ?? false);
                 setPreviewCue(undefined);
                 setCurrent(saved?.activeId ? byId.get(saved.activeId) : undefined);
                 setDetected(null);

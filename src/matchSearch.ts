@@ -1,7 +1,7 @@
 import { mixes, type Mix } from './mixes';
 
 // Sparse TF-IDF vectors. Compute once, when a user first searches. No remote queries.
-const ignored = new Set('a i my he she we your you our in on for of an and the at with me just when it to is a that this as got get was am are so did want like give show find about meme memes mix original'.split(' '));
+const ignored = new Set('a i my he she we your you our in on for of an and the at with me just when it to is a that this as got get was am are so did want like give show find about meme memes mix original tomorrow yesterday today gone here now really out only from into'.split(' '));
 const families = [
   'exams exam test tests quiz midterm midterms paper finals final marks grades gpa marksheet results viva',
   'college campus university school student students lecture class professor teacher sir lab',
@@ -9,7 +9,7 @@ const families = [
   'code coding compile compiled compiles programmer programming build software developer dev python java js',
   'debugging debug error errors fail failed crash crashes broken bug bugs exception fix glitch',
   'passes pass passed passing works worked success successful win won winning victory',
-  'sleep sleepy sleeping tired exhausted nap monday morning alarm bed snooze yawning',
+  'sleep sleepy sleeping tired exhausted nap monday bed snooze yawning',
   'lunch breakfast dinner canteen snacks snack hungry hunger eating eat hostel food mess',
   'internet wifi wi network signal lag ping offline connection disconnected',
   'chat chatroom message messages texts texting group whatsapp dm',
@@ -38,7 +38,9 @@ function vector(text:string) {
   return values;
 }
 function buildIndex() {
-  const index = mixes.map(item=>({item, words:vector(item.name+' '+item.tags), size:0}));
+  const index = mixes.map(item=>({
+    item, words:vector(item.name+' '+item.tags), context:vector(item.tags), title:vector(item.setup), size:0,
+  }));
   const counts = new Map<string,number>();
   for (const {words} of index) for (const w of words.keys()) counts.set(w,(counts.get(w)??0)+1);
   function scale(words:Map<string,number>) {
@@ -57,12 +59,23 @@ function buildIndex() {
 let cache: ReturnType<typeof buildIndex> | undefined;
 export function matchText(query:string): Mix[] {
   const {index,scale} = cache ??= buildIndex();
-  const words=vector(query.slice(0,160));
+  const text=query.slice(0,160).toLowerCase().trim();
+  const words=vector(text);
   const length=scale(words);
-  const ranked = index.map(({item,words:doc,size})=>{
+  const ranked = index.map(({item,words:doc,title,context,size})=>{
     let dot=0;
     for (const [word,n] of words) dot+=n*(doc.get(word)??0);
-    return {item, score:dot/(length*size)};
+    let bonus = 0;
+    if (dot>0) {
+      const setup=item.setup.toLowerCase();
+      if (setup===text) bonus=1;
+      else if (text.length>3 && setup.includes(text)) bonus=.32;
+      for (const word of words.keys()) {
+        if (context.has(word)) bonus+=word.startsWith('@')?.12:.075;
+        if (title.has(word)) bonus+=word.startsWith('@')?.06:.08;
+      }
+    }
+    return {item, score:dot/(length*size)+bonus};
   }).filter(d=>d.score>0).sort((a,b)=>b.score-a.score);
   // Show a range of situations before offering alternate punchlines.
   const seen=new Set<string>(), first: Mix[]=[], rest: Mix[]=[];

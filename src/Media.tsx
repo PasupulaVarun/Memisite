@@ -49,7 +49,7 @@ export function Media({ item, motion, eager = false }: { item: Meme; motion: boo
   const stillGif = !animate && item.poster.endsWith('.gif');
   const wave = item.type === 'Sound';
   return (
-    <span className={'media' + (wave ? ' waveform' : item.id.startsWith('card-') ? ' caption-card' : '')} ref={box}>
+    <span className={'media' + (wave ? ' waveform' : item.id.startsWith('mix-') ? ' mix-art' : item.id.startsWith('card-') ? ' caption-card' : '')} ref={box}>
       {wave ? (
         <>
           <AudioLines size={36} />

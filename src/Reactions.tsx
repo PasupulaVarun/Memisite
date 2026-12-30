@@ -14,6 +14,8 @@ interface PanelProps {
   current?: Meme;
   choices: Choices;
   auto: boolean;
+  rotate: boolean;
+  onRotate: (rotate: boolean) => void;
   onAuto: (auto: boolean) => void;
   onPick: (item: Meme, cue?: Cue) => void;
   onReset: () => void;
@@ -26,6 +28,8 @@ export function ReactionPanel({
   current,
   choices,
   auto,
+  rotate,
+  onRotate,
   onAuto,
   onPick,
   onReset,
@@ -48,7 +52,12 @@ export function ReactionPanel({
           <i />
         </button>
       </div>
-      <p>{auto ? 'Hold a pose, then relax. Tap a row to preview.' : 'Pick a reaction to keep on screen.'}</p>
+      {auto && <label className="switch-label">
+        <input type="checkbox" checked={rotate} onChange={e=>onRotate(e.target.checked)} />
+        Shuffle matching memes
+      </label>}
+      <p>{auto ? (rotate ? 'A new match each time. Choose a row to use fixed picks instead.' : 'Your picks stay assigned. Tap a row to preview.') : 'Pick a reaction to keep on screen.'}</p>
+      <a className="text-link" href="#match">Meme Match · keep your camera off screen</a>
       {current && (
         <div className="react-current">
           <strong>{current.name}</strong>
@@ -161,7 +170,7 @@ export function Picker({ settings, current, onPick }: Pick<PanelProps, 'settings
 
 export function ReactionOverlay({ item, motion }: { item: Meme; motion: boolean }) {
   return (
-    <div key={item.id} className="reaction-overlay">
+    <div key={item.id} className={item.id.startsWith('mix-') ? 'reaction-overlay reaction-mix' : 'reaction-overlay'}>
       <Media item={visualFor(item)} motion={motion} eager />
       {item.credit !== 'Memisite' && <div>
         <Credit item={item} />

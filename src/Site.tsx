@@ -21,6 +21,7 @@ import type { CaptionSettings } from '../captionConfig';
 import { Gallery } from './Gallery';
 
 import {layer,newProject,type Project} from './project';
+const Match=lazy(()=>import('./Match'));
 const Lab=lazy(()=>import('./Lab'));
 const MySpace=lazy(()=>import('./MySpace'));
 const Arena=lazy(()=>import('./Arena'));
@@ -29,10 +30,10 @@ const Demo = lazy(() => import('./Demo'));
 const Studio = lazy(() => import('./App'));
 const Benchmark = lazy(() => import('./Benchmark'));
 const Training = lazy(() => import('./Training'));
-type Page = 'home' | 'library' | 'favorites' | 'studio' | 'train' | 'demo' | 'lab'|'space'|'arena';
+type Page = 'match' | 'home' | 'library' | 'favorites' | 'studio' | 'train' | 'demo' | 'lab'|'space'|'arena';
 const getPage = (): Page => {
   const route = location.hash.slice(1).split('/')[0];
-  return route === 'lab'||route==='space'||route==='arena'||route === 'demo' || route === 'train' || route === 'library' || route === 'favorites' || route === 'studio' ? route : 'home';
+  return route === 'match'||route === 'lab'||route==='space'||route==='arena'||route === 'demo' || route === 'train' || route === 'library' || route === 'favorites' || route === 'studio' ? route : 'home';
 };
 const favoriteKey = 'memisite:reactions:v1';
 function getSaved(): Set<string> {
@@ -200,7 +201,7 @@ export default function Site() {
           </div>
         </div>
       </header>
-      {page==='lab'||page==='space'||page==='arena'?<Suspense fallback={<p className="waiting" role="status">Opening workspace…</p>}>{page==='lab'?<Lab key={path} path={path} seed={seed}/>:page==='arena'?<Arena/>:<MySpace favorites={saved.size}/>}</Suspense>:page === 'demo' ? (
+      {page==='match' ? <Suspense fallback={<p className="waiting" role="status">Opening Meme Match…</p>}><Match key={selectedId} settings={settings}/></Suspense> : page==='lab'||page==='space'||page==='arena'?<Suspense fallback={<p className="waiting" role="status">Opening workspace…</p>}>{page==='lab'?<Lab key={path} path={path} seed={seed}/>:page==='arena'?<Arena/>:<MySpace favorites={saved.size}/>}</Suspense>:page === 'demo' ? (
         <Suspense fallback={<p className="waiting" role="status">Opening demo…</p>}>
           <Demo key={selectedId} initial={selected} settings={settings} useInStudio={(item, caption, cue) => {
             setHandoff({ id: item.id, caption, cue });
@@ -241,7 +242,7 @@ export default function Site() {
       <footer className="wrap site-footer">
         <span>
           Memisite <span className="muted">/</span>{' '}
-          {localTest ? '2.1 · Local test' : <a href="https://imgflip.com/" target="_blank" rel="noreferrer">
+          {localTest ? '2.2 · Local test' : <a href="https://imgflip.com/" target="_blank" rel="noreferrer">
             Meme templates via Imgflip
           </a>}
         </span>
@@ -259,7 +260,7 @@ export default function Site() {
           {info === 'help' ? (
             <div className="guide">
               <h2>How it works</h2>
-              <p>Want to create without a camera? <a href="#demo" onClick={hide}>Try the demo</a> to choose a reaction, edit a caption and download a PNG.</p>
+              <p><a href="#match" onClick={hide}>Meme Match</a> finds a meme from text. Optional live matching keeps your camera image out of the result. <a href="#demo" onClick={hide}>Try the demo</a> to choose a reaction, edit a caption and download a PNG.</p>
               <div>
                 <Camera />
                 <p>
@@ -289,7 +290,7 @@ export default function Site() {
             <div className="guide">
               <h2>Privacy &amp; credits</h2>
               <p>
-                Your camera starts only when you press Start camera. Face and hand tracking runs on this
+                In Meme Match, text stays on this device. Live match processes the camera locally without showing your image or including it in a download. The regular Studio shows the camera and can capture a photo. Your camera starts only when you press Start camera. Face and hand tracking runs on this
                 device. Camera frames and tracking data stay in your browser. Training and confirmed corrections save
                 movement scores in the selected local profile. Other people using this browser can switch profiles.
                 Use Forget examples to clear the selected profile. Quick setup holds scores in memory until you choose Save or leave setup. Leaving Train stops your camera.

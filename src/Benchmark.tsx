@@ -5,7 +5,7 @@ import { cueIds, cues, type Cue } from '../reactionEngine';
 import { currentProfile, type Label } from '../poseLearning';
 import { readProfile } from './adaptiveProfile';
 import { LiveReactions } from './reactionSample';
-import { byId, defaultPicks } from './catalog';
+import { MixDeck, type Mix } from './mixes';
 import { ReactionOverlay } from './Reactions';
 import { localTest } from './localTest';
 
@@ -49,7 +49,7 @@ interface Checkpoint {
   os: string;
   pending: boolean;
 }
-const checkpointKey = 'memisite:benchmark:tab:v1:' + (localTest ? 'synthetic' : 'preview');
+const checkpointKey = 'memisite:benchmark:tab:v2:' + (localTest ? 'synthetic' : 'preview');
 async function profileKey(model: ReturnType<typeof readProfile>) {
   const { examples, speed, adjustments } = model;
   const bytes = new TextEncoder().encode(JSON.stringify([currentProfile(), examples, speed, adjustments]));
@@ -86,7 +86,8 @@ export default function Benchmark() {
   const [held, setHeld] = useState(false);
   const [light, setLight] = useState(0);
   const [running, setRunning] = useState(false);
-  const [reaction, setReaction] = useState<Cue | null>(null);
+  const [reaction, setReaction] = useState<Mix | null>(null);
+  const mixDeck = useRef(new MixDeck());
   const [notice, setNotice] = useState('');
   const [save, setSave] = useState(false);
   const [signature, setSignature] = useState('');
@@ -161,7 +162,7 @@ export default function Benchmark() {
       }
       if (match && !t.fired) {
         t.fired = match.cue;
-        setReaction(match.cue);
+        setReaction(mixDeck.current.next(match.cue));
       }
     },
   });
@@ -217,7 +218,7 @@ export default function Benchmark() {
     const evidence = {schema: 2, devices: [{
       id: device, osVersion: os.trim(), browserVersion: browser.trim(), conditions,
       source: localTest ? 'synthetic' : 'unverified', exits: [], sessions: [], review: {},
-      calibrationExamples: model.examples.length, speed: model.speed, timing: 'overlay-frame-estimate',
+      calibrationExamples: model.examples.length, speed: model.speed, timing: 'overlay-frame-estimate', gallery: 'mix-2.2',
     }]};
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(evidence)], {type:'application/json'}));
@@ -227,7 +228,7 @@ export default function Benchmark() {
   }
   const active = rows.length > 0 || running;
   const ready = enabled && vision.status === 'tracking-ready';
-  const item = reaction && byId.get(defaultPicks[reaction]);
+  const item = reaction;
   return <main id="main" className="wrap train-page" style={{maxWidth:660,paddingBlock:24,display:'grid',gap:14}}>
     <a href="#train" onClick={camera.stop}>Back to training</a>
     <h1>Held-out benchmark</h1>
