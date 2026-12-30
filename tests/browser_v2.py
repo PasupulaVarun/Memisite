@@ -128,7 +128,7 @@ with sync_playwright() as pw:
         click("Feedback & diagnostics")
         report = json.loads(download("Download report"))
         assert set(report) == {"category", "context", "feedback", "note", "version"}, report
-        p.get_by_role("checkbox").last.check()
+        p.get_by_label("Include inference speed", exact=False).check()
         report = json.loads(download("Download report"))
         assert set(report["diagnostics"]) == {
             "inferenceRate",
@@ -270,6 +270,10 @@ export async function createMediaPipeBackend() {return {
         )
         go("match")
         click("Live match")
+        p.evaluate("window.rejectCamera=true")
+        click("Start camera")
+        expect(p.get_by_text("Camera access is blocked", exact=False)).to_be_visible()
+        p.evaluate("window.rejectCamera=false")
         setpose("grin")
         click("Start camera")
         expect(p.locator(".match-meta")).to_contain_text("Smile matched")

@@ -71,8 +71,8 @@ export function matchText(query:string): Mix[] {
       if (setup===text) bonus=1;
       else if (text.length>3 && setup.includes(text)) bonus=.32;
       for (const word of words.keys()) {
-        if (context.has(word)) bonus+=word.startsWith('@')?.12:.075;
-        if (title.has(word)) bonus+=word.startsWith('@')?.06:.08;
+        if (context.has(word)) bonus+=word.startsWith('@') ? .12 : .075;
+        if (title.has(word)) bonus+=word.startsWith('@') ? .06 : .08;
       }
     }
     return {item, score:dot/(length*size)+bonus};

@@ -66,10 +66,22 @@ with sync_playwright() as pw:
               }
               summary[key] = { shapes, hand, fired, card:card?.id };
             }
-            return summary;
           } finally { tracker.close(); }
+          for (const channel of ['face','hands']) {
+            const single = await createMediaPipeBackend(channel);
+            try {
+              const image = new Image();
+              image.src = channel === 'face' ? samples.portrait : samples.thumb_up;
+              await image.decode();
+              const faces = single.detectFaces(image,100);
+              const hands = single.detectHands(image,100);
+              summary[channel] = [faces.length, hands.length];
+            } finally { single.close(); }
+          }
+          return summary;
         }""", data)
         print("Real model smoke (repeated stills, not accuracy or latency):", results, flush=True)
+        assert results["face"] == [1, 0] and results["hands"] == [0, 1]
         assert results["portrait"]["shapes"] >= 50
         assert results["portrait"]["fired"] == ["smile"]
         assert results["thumb_up"]["fired"] == ["like"]
