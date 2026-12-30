@@ -20,6 +20,8 @@ with sync_playwright() as pw:
           const { createMediaPipeBackend } = await import('/mediapipeBackend.ts');
           const { LiveReactions } = await import('/src/reactionSample.ts');
           const { blankModel } = await import('/src/adaptiveProfile.ts');
+          const {MixDeck} = await import('/src/mixes.ts');
+          const deck = new MixDeck();
           const tracker = await createMediaPipeBackend();
           const summary = {};
           let t = 100;
@@ -49,13 +51,27 @@ with sync_playwright() as pw:
                 const {match}=detector.observe({timestampMs:t,frameWidth:c.width,frameHeight:c.height,faces,hands,inferenceMs:0},model);
                 if (match) fired.push(match.cue);
               }
-              summary[key] = { shapes, hand, fired };
+              const card = fired.length && deck.next(fired[0]);
+              if (card) {
+                const poster = new Image();
+                poster.src = card.poster;
+                await poster.decode();
+                const offscreen = document.createElement('canvas');
+                offscreen.width=offscreen.height=128;
+                const g=offscreen.getContext('2d');
+                g.drawImage(poster,0,0,128,128);
+                const pixels=g.getImageData(32,32,64,64).data;
+                if (new Set(pixels).size < 40) throw Error('Missing illustration');
+                if (card.cue !== fired[0]) throw Error('Wrong cue');
+              }
+              summary[key] = { shapes, hand, fired, card:card?.id };
             }
             return summary;
           } finally { tracker.close(); }
         }""", data)
         print("Real model smoke (repeated stills, not accuracy or latency):", results, flush=True)
         assert results["portrait"]["shapes"] >= 50
+        assert results["portrait"]["fired"] == ["smile"]
         assert results["thumb_up"]["fired"] == ["like"]
         assert results["victory"]["fired"] == ["peace"]
     finally:

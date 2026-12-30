@@ -1,3 +1,4 @@
+import { mixes } from './mixes';
 import { originals } from './originals';
 export interface Layer {
   id: string;
@@ -29,9 +30,9 @@ export interface Project {
   updated: number;
 }
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-export const artwork = originals.filter((m) => m.type === 'Image');
+export const artwork = [...originals.filter(m => m.type === 'Image'), ...mixes];
 export const clips = originals.filter((m) => m.type === 'Video' && m.loop);
-export const mediaById = new Map(originals.map((m) => [m.id, m]));
+export const mediaById = new Map([...originals,...mixes].map((m) => [m.id, m]));
 export const kit = [
   'fire',
   'face-with-tears-of-joy',
@@ -72,7 +73,7 @@ export function newProject(mediaId?: string): Project {
   const source = mediaSource(mediaId);
   return {
     id: crypto.randomUUID(),
-    name: source.title,
+    name: source.title.slice(0,48),
     layers: mediaId
       ? []
       : [

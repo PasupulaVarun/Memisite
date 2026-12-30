@@ -1,0 +1,1514 @@
+[
+  {
+    "key": "snort",
+    "cue": "smile",
+    "topic": "Campus",
+    "art": [
+      "campus-08",
+      "campus-22",
+      "clay-05"
+    ],
+    "tags": "friends school class laughing funny giggles silence lecture",
+    "setups": [
+      "My friend makes eye contact",
+      "A chair squeaks in class",
+      "He whispers one word",
+      "We sit in the front row",
+      "The room goes silent",
+      "Someone says \"be serious\""
+    ],
+    "replies": [
+      "I forget how to breathe",
+      "My poker face clocks out",
+      "My shoulders start buffering",
+      "We are getting separated",
+      "My water comes out sideways",
+      "One laugh away from detention"
+    ]
+  },
+  {
+    "key": "zoomies",
+    "cue": "smile",
+    "topic": "Everyday",
+    "art": [
+      "animals-09",
+      "animals-13",
+      "clay-05"
+    ],
+    "tags": "animals pets happy dog cat silly zoomies good news",
+    "setups": [
+      "My dog hears the treat bag",
+      "The cat discovers a box",
+      "Puppy sees the beach",
+      "The hamster gets a new wheel",
+      "The parrot learns \"bruh\"",
+      "The leash comes out"
+    ],
+    "replies": [
+      "Instant main character",
+      "No thoughts. Just turbo.",
+      "Joy has entered the chat",
+      "The floor is now a racetrack",
+      "There goes the quiet afternoon",
+      "Tiny brain, huge weekend"
+    ]
+  },
+  {
+    "key": "chat",
+    "cue": "smile",
+    "topic": "Friends",
+    "art": [
+      "campus-22",
+      "clay-05",
+      "animals-13"
+    ],
+    "tags": "group chat memes joke funny laugh text chat messages",
+    "setups": [
+      "Someone finds my old bio",
+      "The group chat wakes up",
+      "That voice note at 2 AM",
+      "My bestie sends a sticker",
+      "Dad tries a new emoji",
+      "A typo starts a whole debate"
+    ],
+    "replies": [
+      "My neighbors heard that laugh",
+      "That goes in the museum",
+      "I need a minute",
+      "Screenshot of the year",
+      "I just woke up the dog",
+      "This is why I pay for data"
+    ]
+  },
+  {
+    "key": "holiday",
+    "cue": "smile",
+    "topic": "Telugu",
+    "art": [
+      "campus-08",
+      "animals-09",
+      "clay-12"
+    ],
+    "tags": "telugu college holiday exam happy celebration no class",
+    "setups": [
+      "Repu holiday anta",
+      "Class cancel ayyindi",
+      "Exam postpone ayyindi",
+      "Lab ledu anta",
+      "Last period free",
+      "Sir leave lo unnaru"
+    ],
+    "replies": [
+      "Enti ee anandam",
+      "Ivala pandage",
+      "Hostel lo celebrations",
+      "Full happy ra",
+      "Ee news chaalu",
+      "Dance start cheyyandi"
+    ]
+  },
+  {
+    "key": "panic",
+    "cue": "surprise",
+    "topic": "Tech",
+    "art": [
+      "campus-05",
+      "clay-16",
+      "animals-01"
+    ],
+    "tags": "programming code crashed bug chaos error laptop production deploy",
+    "setups": [
+      "One tiny code change",
+      "I pressed run once",
+      "The demo starts",
+      "I updated one package",
+      "My laptop fan goes quiet",
+      "I touched the old code"
+    ],
+    "replies": [
+      "Why is the screen red",
+      "New error just dropped",
+      "Even the logs are screaming",
+      "That was the good version",
+      "My soul left the server",
+      "The backup needs a backup"
+    ]
+  },
+  {
+    "key": "marks",
+    "cue": "surprise",
+    "topic": "Campus",
+    "art": [
+      "animals-25",
+      "campus-01",
+      "clay-07"
+    ],
+    "tags": "exams grades tests viva college surprise school deadline results",
+    "setups": [
+      "Results at midnight",
+      "A surprise quiz",
+      "The exam date moves up",
+      "My name on the viva list",
+      "Attendance just updated",
+      "An email from the dean"
+    ],
+    "replies": [
+      "My pulse has left the chat",
+      "I need an adultier adult",
+      "Well that woke me up",
+      "I saw my whole semester",
+      "Please say it's a typo",
+      "Nobody breathe"
+    ]
+  },
+  {
+    "key": "plot",
+    "cue": "surprise",
+    "topic": "Everyday",
+    "art": [
+      "animals-01",
+      "animals-14",
+      "clay-07"
+    ],
+    "tags": "cinema movie plot twist shock unexpected wow",
+    "setups": [
+      "The villain is the narrator",
+      "The hero switches sides",
+      "That last post-credit scene",
+      "The dream was real",
+      "The dog was the detective",
+      "Episode one makes sense now"
+    ],
+    "replies": [
+      "My popcorn hit the ceiling",
+      "Rewind the entire movie",
+      "I owe the writer an apology",
+      "I was backing the wrong guy",
+      "Even the subtitles gasped",
+      "My theory lasted six seconds"
+    ]
+  },
+  {
+    "key": "lag",
+    "cue": "surprise",
+    "topic": "Gaming",
+    "art": [
+      "campus-13",
+      "clay-16",
+      "animals-03"
+    ],
+    "tags": "gaming lag clutch online game boss fight ping disconnect",
+    "setups": [
+      "One HP and three enemies",
+      "The final boss stands up",
+      "My ping hits four digits",
+      "Controller disconnected",
+      "A second health bar appears",
+      "The squad walks into a trap"
+    ],
+    "replies": [
+      "This was a relaxing hobby",
+      "Somebody pause the internet",
+      "The headset heard everything",
+      "My heart just alt-tabbed",
+      "That's enough realism",
+      "Please be a cutscene"
+    ]
+  },
+  {
+    "key": "viva",
+    "cue": "brow",
+    "topic": "Campus",
+    "art": [
+      "campus-20",
+      "animals-24",
+      "clay-01"
+    ],
+    "tags": "exams study viva confused question syllabus lecture maths physics",
+    "setups": [
+      "The teacher says \"obvious\"",
+      "Our first viva question",
+      "Chapter one, page one",
+      "The professor skips ten steps",
+      "A simple proof, apparently",
+      "The bonus question"
+    ],
+    "replies": [
+      "Which language is this",
+      "I understood the date",
+      "My brain needs subtitles",
+      "Was I in a different class",
+      "Where did the x come from",
+      "Let me consult the ceiling"
+    ]
+  },
+  {
+    "key": "debug",
+    "cue": "brow",
+    "topic": "Tech",
+    "art": [
+      "campus-20",
+      "animals-07",
+      "clay-01"
+    ],
+    "tags": "code debugging error logic mystery developer github python",
+    "setups": [
+      "The bug disappears on screen",
+      "It passes on my laptop",
+      "The logs say nothing",
+      "I get a negative file size",
+      "An empty loop takes a minute",
+      "The test failed successfully"
+    ],
+    "replies": [
+      "I have several questions",
+      "Time to interview the code",
+      "Now I trust it even less",
+      "That was not in the tutorial",
+      "The plot has a debugger",
+      "Who wrote this? Oh."
+    ]
+  },
+  {
+    "key": "bill",
+    "cue": "brow",
+    "topic": "Everyday",
+    "art": [
+      "animals-07",
+      "animals-24",
+      "campus-20"
+    ],
+    "tags": "confused money cost bill maths split payment food delivery",
+    "setups": [
+      "The delivery fee doubles",
+      "We split the pizza bill",
+      "I check my bank balance",
+      "Free shipping has a fee",
+      "One coffee costs a fortune",
+      "The cart adds a handling fee"
+    ],
+    "replies": [
+      "Let me do that math again",
+      "Where did my weekend go",
+      "Economics just got personal",
+      "My calculator wants a lawyer",
+      "I need a cheaper hobby",
+      "Which digit is the typo"
+    ]
+  },
+  {
+    "key": "group",
+    "cue": "brow",
+    "topic": "Friends",
+    "art": [
+      "campus-01",
+      "clay-01",
+      "animals-07"
+    ],
+    "tags": "confused chat friends plan meeting mystery names",
+    "setups": [
+      "\"Can we talk?\"",
+      "\"You know what you did\"",
+      "\"Bring the usual thing\"",
+      "\"Meet at the usual place\"",
+      "\"We need a small favor\"",
+      "\"Remember that one time?\""
+    ],
+    "replies": [
+      "I need some context",
+      "My brain opened 83 tabs",
+      "Can I get a hint",
+      "Please attach a diagram",
+      "Which season was this",
+      "Give me a minute to panic"
+    ]
+  },
+  {
+    "key": "loophole",
+    "cue": "wink",
+    "topic": "Campus",
+    "art": [
+      "campus-02",
+      "clay-02",
+      "clay-14"
+    ],
+    "tags": "clever plan wink study college exam tricks",
+    "setups": [
+      "Open book exam",
+      "One page of notes allowed",
+      "The rubric is online",
+      "The prof repeats questions",
+      "Extra credit for neatness",
+      "We can choose the topic"
+    ],
+    "replies": [
+      "I have a strategy",
+      "This is my specialist subject",
+      "Watch a professional work",
+      "I read the fine print",
+      "Time to use my powers",
+      "Consider it handled"
+    ]
+  },
+  {
+    "key": "shortcut",
+    "cue": "wink",
+    "topic": "Tech",
+    "art": [
+      "clay-14",
+      "campus-02",
+      "animals-18"
+    ],
+    "tags": "coding shortcut automation clever computer trick programming",
+    "setups": [
+      "I wrote a tiny script",
+      "I found a keyboard shortcut",
+      "I saved a template",
+      "I automated the boring part",
+      "I figured out the formula",
+      "I made a reusable function"
+    ],
+    "replies": [
+      "That's tomorrow's work done",
+      "Nobody tell the calendar",
+      "Now we look busy",
+      "I just invented a tea break",
+      "My future self owes me lunch",
+      "The grind can wait"
+    ]
+  },
+  {
+    "key": "fridge",
+    "cue": "wink",
+    "topic": "Food",
+    "art": [
+      "animals-18",
+      "clay-02",
+      "animals-08"
+    ],
+    "tags": "midnight snack kitchen secret sneaky hungry hostel",
+    "setups": [
+      "Everyone goes to bed",
+      "The fridge light turns on",
+      "One slice left in the box",
+      "The kitchen is empty",
+      "Someone leaves the chips out",
+      "Nobody claimed the cake"
+    ],
+    "replies": [
+      "Time for my secret mission",
+      "No witnesses, just snacks",
+      "I know what I must do",
+      "My fork is on silent mode",
+      "The midnight shift begins",
+      "Consider this a taste test"
+    ]
+  },
+  {
+    "key": "plans",
+    "cue": "wink",
+    "topic": "Friends",
+    "art": [
+      "campus-02",
+      "clay-14",
+      "clay-02"
+    ],
+    "tags": "plan trick party birthday surprise gift bestie",
+    "setups": [
+      "My friend mentions a wish",
+      "I found the perfect gift",
+      "The group finally has a plan",
+      "The birthday is tomorrow",
+      "The surprise is ready",
+      "They suspect absolutely nothing"
+    ],
+    "replies": [
+      "Operation bestie is a go",
+      "My innocent face is ready",
+      "I love a good plot twist",
+      "Act normal everyone",
+      "Can't wait for the reaction",
+      "I know something you don't"
+    ]
+  },
+  {
+    "key": "instructions",
+    "cue": "tilt",
+    "topic": "Campus",
+    "art": [
+      "animals-21",
+      "campus-15",
+      "clay-15"
+    ],
+    "tags": "college confused assignment directions exam instructions",
+    "setups": [
+      "The task says \"be creative\"",
+      "A five-page marking guide",
+      "Three deadlines for one task",
+      "The example breaks the rules",
+      "One mark for a whole essay",
+      "\"Write briefly in 800 words\""
+    ],
+    "replies": [
+      "Could I get an example",
+      "I need a tutorial for this",
+      "Even the textbook looks lost",
+      "Can we vote on the meaning",
+      "Let me read that slower",
+      "My head just tilted itself"
+    ]
+  },
+  {
+    "key": "map",
+    "cue": "tilt",
+    "topic": "Everyday",
+    "art": [
+      "animals-04",
+      "clay-23",
+      "animals-21"
+    ],
+    "tags": "confused directions travel road wrong maps trip lost",
+    "setups": [
+      "The shortcut takes an hour",
+      "Maps says turn into a lake",
+      "The bus goes past my stop",
+      "We're back at the same shop",
+      "The path ends at a wall",
+      "The sign points both ways"
+    ],
+    "replies": [
+      "Scenic route, apparently",
+      "Are we still on Earth",
+      "Somebody rotate the map",
+      "This wasn't in the brochure",
+      "Is the compass on vacation",
+      "Adventure by accident"
+    ]
+  },
+  {
+    "key": "install",
+    "cue": "tilt",
+    "topic": "Tech",
+    "art": [
+      "animals-21",
+      "clay-15",
+      "campus-15"
+    ],
+    "tags": "computer app update login password install error confusion",
+    "setups": [
+      "Password can't be my old one",
+      "The help button needs help",
+      "I need an app for the app",
+      "A restart needs a restart",
+      "The printer says no paper",
+      "My account can't find me"
+    ],
+    "replies": [
+      "How is this progress",
+      "I'm going back to paper",
+      "Have we tried asking nicely",
+      "This feels personal",
+      "Who designed this puzzle",
+      "Technology is testing me"
+    ]
+  },
+  {
+    "key": "logic",
+    "cue": "tilt",
+    "topic": "Friends",
+    "art": [
+      "clay-23",
+      "campus-15",
+      "animals-04"
+    ],
+    "tags": "roommate weird logic confusion opinion argument",
+    "setups": [
+      "\"I'll be there in five\"",
+      "\"Trust me, I saw a reel\"",
+      "\"It's just a short hike\"",
+      "\"Let's wake up at five\"",
+      "\"It's basically free\"",
+      "\"Just one more episode\""
+    ],
+    "replies": [
+      "Interesting theory",
+      "I'm going to need evidence",
+      "Say that again, slowly",
+      "Did you hear yourself",
+      "Let's unpack that",
+      "Bold choice of words"
+    ]
+  },
+  {
+    "key": "project",
+    "cue": "turn",
+    "topic": "Campus",
+    "art": [
+      "campus-10",
+      "animals-02",
+      "clay-11"
+    ],
+    "tags": "group assignment project teamwork deadline side eye suspicious",
+    "setups": [
+      "\"We all did equal work\"",
+      "\"Who has the final file?\"",
+      "\"Can you add my name?\"",
+      "\"I thought you submitted\"",
+      "\"I did the title slide\"",
+      "\"Our part is just research\""
+    ],
+    "replies": [
+      "The group chat has receipts",
+      "My laptop knows the truth",
+      "I saved the edit history",
+      "The silence is very loud",
+      "Somebody pass me the rubric",
+      "I have notes"
+    ]
+  },
+  {
+    "key": "drama",
+    "cue": "turn",
+    "topic": "Friends",
+    "art": [
+      "clay-18",
+      "animals-02",
+      "campus-10"
+    ],
+    "tags": "gossip drama group chat side eye suspicious roommate",
+    "setups": [
+      "The room goes quiet",
+      "Someone says my name",
+      "A message gets deleted",
+      "They switch to whispers",
+      "Two friends exchange a look",
+      "The story suddenly changes"
+    ],
+    "replies": [
+      "My ears just got Wi-Fi",
+      "Go on, I'm folding laundry",
+      "I heard absolutely everything",
+      "Suddenly I'm very available",
+      "I was not born yesterday",
+      "My detective era begins"
+    ]
+  },
+  {
+    "key": "blame",
+    "cue": "turn",
+    "topic": "Everyday",
+    "art": [
+      "animals-02",
+      "clay-11",
+      "clay-18"
+    ],
+    "tags": "pets dogs cats blame guilty sneaky side eye",
+    "setups": [
+      "A vase hits the floor",
+      "The last biscuit disappears",
+      "The couch has new holes",
+      "Paw prints on the counter",
+      "The flowerpot tips over",
+      "Someone ate the homework"
+    ],
+    "replies": [
+      "The dog requests a lawyer",
+      "The cat has an alibi",
+      "Nobody make eye contact",
+      "We're all suspects now",
+      "Check the tiny footprints",
+      "An investigation is pending"
+    ]
+  },
+  {
+    "key": "tea",
+    "cue": "turn",
+    "topic": "Telugu",
+    "art": [
+      "campus-10",
+      "animals-02",
+      "clay-18"
+    ],
+    "tags": "telugu side eye gossip friends college hostel suspicion",
+    "setups": [
+      "\"Nenu emi cheyyale\"",
+      "\"Oka chinna doubt\"",
+      "\"Nijam ga cheptunna\"",
+      "\"Nenu chadavaledu\"",
+      "\"Last time ra\"",
+      "\"Nannu nammu\""
+    ],
+    "replies": [
+      "Avuna nijama",
+      "Emo sir naaku doubt",
+      "Aha alaga",
+      "Scene ardham ayyindi",
+      "Cheppu cheppu",
+      "Naaku telusu le"
+    ]
+  },
+  {
+    "key": "sleep",
+    "cue": "pout",
+    "topic": "Everyday",
+    "art": [
+      "animals-05",
+      "campus-03",
+      "clay-08"
+    ],
+    "tags": "tired monday morning alarm exhausted sleepy bed nap",
+    "setups": [
+      "Monday at 6 AM",
+      "My fifth alarm rings",
+      "The sun hits my face",
+      "The weekend is over",
+      "One hour of sleep",
+      "My blanket gets pulled away"
+    ],
+    "replies": [
+      "I'm still loading",
+      "My pillow filed an appeal",
+      "I miss yesterday already",
+      "Can we reschedule today",
+      "My eyes are on strike",
+      "Send a substitute"
+    ]
+  },
+  {
+    "key": "study",
+    "cue": "pout",
+    "topic": "Campus",
+    "art": [
+      "campus-07",
+      "campus-03",
+      "clay-19"
+    ],
+    "tags": "college study exam results grades fail sadness marks homework",
+    "setups": [
+      "I studied the wrong chapter",
+      "My answer is off by one",
+      "The easy part was optional",
+      "I forgot the last page",
+      "My favorite topic got cut",
+      "I lost marks for units"
+    ],
+    "replies": [
+      "There goes my perfect score",
+      "My highlighter died for this",
+      "Tell my notes I'm sorry",
+      "A moment of silence please",
+      "My GPA felt that",
+      "I need a consolation samosa"
+    ]
+  },
+  {
+    "key": "snacks",
+    "cue": "pout",
+    "topic": "Food",
+    "art": [
+      "animals-16",
+      "clay-03",
+      "clay-19"
+    ],
+    "tags": "hungry sad hostel food snack lunch dinner",
+    "setups": [
+      "The canteen just closed",
+      "My ice cream melted",
+      "The last fry is gone",
+      "They forgot my chutney",
+      "My noodles went cold",
+      "My snack got shared"
+    ],
+    "replies": [
+      "I was emotionally invested",
+      "This was my entire plan",
+      "I waited all day for that",
+      "Nobody talk to me",
+      "My stomach needs closure",
+      "The plate feels empty"
+    ]
+  },
+  {
+    "key": "lowbattery",
+    "cue": "pout",
+    "topic": "Tech",
+    "art": [
+      "animals-11",
+      "clay-08",
+      "animals-05"
+    ],
+    "tags": "sad fail battery phone wifi signal internet outage",
+    "setups": [
+      "Wi-Fi drops on the best part",
+      "My phone dies at 9 percent",
+      "The charger only works bent",
+      "The signal disappears",
+      "The file stops at 99 percent",
+      "One bar of internet"
+    ],
+    "replies": [
+      "I had one nice thing",
+      "I just wanted five minutes",
+      "My patience disconnected",
+      "There goes my evening",
+      "I miss the loading circle",
+      "Please come back"
+    ]
+  },
+  {
+    "key": "green",
+    "cue": "like",
+    "topic": "Tech",
+    "art": [
+      "campus-12",
+      "animals-20",
+      "clay-12"
+    ],
+    "tags": "code success passed tests compiled git laptop deploy",
+    "setups": [
+      "All tests passed",
+      "The bug is finally gone",
+      "First try, no errors",
+      "It works on every device",
+      "The build is green",
+      "My pull request got merged"
+    ],
+    "replies": [
+      "Ship it before it notices",
+      "I can see sunlight again",
+      "Somebody take a screenshot",
+      "That deserves a victory lap",
+      "I knew it all along",
+      "Time to update my resume"
+    ]
+  },
+  {
+    "key": "passed",
+    "cue": "like",
+    "topic": "Campus",
+    "art": [
+      "campus-12",
+      "campus-21",
+      "animals-20"
+    ],
+    "tags": "college exam viva results pass success marks celebration",
+    "setups": [
+      "One mark above the cutoff",
+      "The viva is over",
+      "Full marks in the lab",
+      "Assignment accepted",
+      "My attendance is safe",
+      "The last paper is done"
+    ],
+    "replies": [
+      "A win is a win",
+      "Call the family",
+      "Put it on my trophy shelf",
+      "We ride at lunchtime",
+      "I survived the semester",
+      "My notebook can retire"
+    ]
+  },
+  {
+    "key": "win",
+    "cue": "like",
+    "topic": "Gaming",
+    "art": [
+      "animals-20",
+      "clay-12",
+      "campus-12"
+    ],
+    "tags": "win victory game rank level success GG",
+    "setups": [
+      "We won with one life left",
+      "New high score",
+      "Top of the leaderboard",
+      "The last shot lands",
+      "We finally beat that level",
+      "Squad win after ten losses"
+    ],
+    "replies": [
+      "Clip it immediately",
+      "I was here for history",
+      "That counts as cardio",
+      "Everyone gets a high five",
+      "The training arc paid off",
+      "Good game, great story"
+    ]
+  },
+  {
+    "key": "yes",
+    "cue": "like",
+    "topic": "Food",
+    "art": [
+      "animals-20",
+      "clay-12",
+      "campus-21"
+    ],
+    "tags": "happy yes approval dinner snacks breakfast hostel",
+    "setups": [
+      "Extra fries in the bag",
+      "Hot dosa on a rainy day",
+      "Free refills",
+      "A perfectly round roti",
+      "Mangoes are back",
+      "Second helping of biryani"
+    ],
+    "replies": [
+      "Chef deserves a raise",
+      "Five stars from me",
+      "I support this decision",
+      "Now that's hospitality",
+      "This is a balanced life",
+      "More of this please"
+    ]
+  },
+  {
+    "key": "hello",
+    "cue": "wave",
+    "topic": "Friends",
+    "art": [
+      "animals-19",
+      "clay-22",
+      "campus-17"
+    ],
+    "tags": "hello greeting hi group chat wave welcome family",
+    "setups": [
+      "New person in the chat",
+      "Someone joins the call",
+      "My cousin visits",
+      "The gang is online",
+      "An old friend texts",
+      "The neighbor waves first"
+    ],
+    "replies": [
+      "Hello from the chaos",
+      "Welcome to the circus",
+      "Nice to see a familiar face",
+      "Room for one more",
+      "Come sit with us",
+      "The fun can start now"
+    ]
+  },
+  {
+    "key": "late",
+    "cue": "wave",
+    "topic": "Campus",
+    "art": [
+      "campus-17",
+      "animals-19",
+      "clay-22"
+    ],
+    "tags": "late class school attendance hostel rush morning",
+    "setups": [
+      "Class starts in one minute",
+      "The bus is leaving",
+      "Attendance just started",
+      "My alarm was on silent",
+      "The gate closes at nine",
+      "The lab door is closing"
+    ],
+    "replies": [
+      "Wait for me",
+      "I'm arriving dramatically",
+      "Cardio found me",
+      "Coming through",
+      "I'm there in spirit",
+      "Save me a seat"
+    ]
+  },
+  {
+    "key": "bye",
+    "cue": "wave",
+    "topic": "Everyday",
+    "art": [
+      "clay-22",
+      "animals-19",
+      "campus-17"
+    ],
+    "tags": "goodbye weekend home trip travel bye holiday",
+    "setups": [
+      "Clock hits five",
+      "My last meeting ends",
+      "Bags are packed",
+      "Vacation mode activated",
+      "The train is here",
+      "The weekend starts now"
+    ],
+    "replies": [
+      "Catch me offline",
+      "Bye to all responsibilities",
+      "See you after my nap",
+      "That is my cue to leave",
+      "I'm out of here",
+      "My slippers are calling"
+    ]
+  },
+  {
+    "key": "join",
+    "cue": "wave",
+    "topic": "Gaming",
+    "art": [
+      "animals-19",
+      "clay-22",
+      "campus-17"
+    ],
+    "tags": "join squad ready players online wave party",
+    "setups": [
+      "One spot left in the party",
+      "The lobby opens",
+      "Someone needs a teammate",
+      "The squad sends an invite",
+      "Everyone is finally online",
+      "A new season just landed"
+    ],
+    "replies": [
+      "Pick me, I'm available",
+      "My headset is on",
+      "Count me in",
+      "Joining in three seconds",
+      "Save a slot for chaos",
+      "Ready when you are"
+    ]
+  },
+  {
+    "key": "quiet",
+    "cue": "peace",
+    "topic": "Everyday",
+    "art": [
+      "animals-06",
+      "clay-06",
+      "campus-16"
+    ],
+    "tags": "calm chill peace relaxing weekend sleep rest holiday",
+    "setups": [
+      "Phone on silent",
+      "Rain outside, blanket inside",
+      "Every plan got cancelled",
+      "A whole Sunday to myself",
+      "No new notifications",
+      "Nobody needs anything"
+    ],
+    "replies": [
+      "Do not disturb",
+      "My brain is at the beach",
+      "Peace has a sound",
+      "I'm fully booked doing nothing",
+      "This is the premium version",
+      "Exactly how I like it"
+    ]
+  },
+  {
+    "key": "done",
+    "cue": "peace",
+    "topic": "Campus",
+    "art": [
+      "campus-16",
+      "animals-06",
+      "clay-06"
+    ],
+    "tags": "finished exam college study relaxed peace holiday",
+    "setups": [
+      "Last exam submitted",
+      "The project is finally over",
+      "No homework this weekend",
+      "The lecture ends early",
+      "Lab record signed",
+      "All my deadlines are behind me"
+    ],
+    "replies": [
+      "See you next semester",
+      "My bag feels lighter",
+      "Academic hibernation begins",
+      "Closing all 47 tabs",
+      "I'm a free person",
+      "My brain is out of office"
+    ]
+  },
+  {
+    "key": "chai",
+    "cue": "peace",
+    "topic": "Food",
+    "art": [
+      "campus-11",
+      "animals-06",
+      "clay-06"
+    ],
+    "tags": "food tea chai coffee noodles snacks break relaxation hostel",
+    "setups": [
+      "Hot chai after class",
+      "Midnight noodles",
+      "Coffee before the world wakes",
+      "A quiet lunch alone",
+      "Samosa break in the rain",
+      "Soup on a cold night"
+    ],
+    "replies": [
+      "Everything can wait",
+      "My kind of therapy",
+      "Five minutes of peace",
+      "This is my happy place",
+      "Finally, some inner quiet",
+      "Life makes sense again"
+    ]
+  },
+  {
+    "key": "vanish",
+    "cue": "peace",
+    "topic": "Friends",
+    "art": [
+      "clay-25",
+      "clay-06",
+      "animals-06"
+    ],
+    "tags": "online offline mute chats drama silence notifications",
+    "setups": [
+      "I muted the class group",
+      "I logged out for a day",
+      "My status says offline",
+      "I skipped the debate",
+      "I left the family chat",
+      "I turned off read receipts"
+    ],
+    "replies": [
+      "I choose peace",
+      "Drama can leave a voicemail",
+      "My screen time thanked me",
+      "Zero opinions available",
+      "I'm on a noise diet",
+      "What a beautiful silence"
+    ]
+  },
+  {
+    "key": "grind",
+    "cue": "fist",
+    "topic": "Gaming",
+    "art": [
+      "clay-21",
+      "campus-06",
+      "campus-04"
+    ],
+    "tags": "competitive focus victory game training round determined",
+    "setups": [
+      "Last round of the night",
+      "The boss has one HP",
+      "My rival just logged in",
+      "Ranked match starts now",
+      "The score is tied",
+      "The team needs a comeback"
+    ],
+    "replies": [
+      "Time to lean forward",
+      "No more casual mode",
+      "The chair gets serious",
+      "Headphones on, world off",
+      "This is a matter of pride",
+      "I have been waiting for this"
+    ]
+  },
+  {
+    "key": "focus",
+    "cue": "fist",
+    "topic": "Campus",
+    "art": [
+      "campus-06",
+      "clay-21",
+      "campus-04"
+    ],
+    "tags": "motivated exam study focus college assignment deadline",
+    "setups": [
+      "Exam in three days",
+      "My study timer starts",
+      "The library opens",
+      "Last unit left",
+      "I found the answer key",
+      "Deadline in two hours"
+    ],
+    "replies": [
+      "Training montage starts now",
+      "This chapter is going down",
+      "My pen is ready for battle",
+      "No more side quests",
+      "Time to lock in",
+      "Desk mode activated"
+    ]
+  },
+  {
+    "key": "rage",
+    "cue": "fist",
+    "topic": "Everyday",
+    "art": [
+      "animals-15",
+      "clay-04",
+      "campus-06"
+    ],
+    "tags": "annoyed angry noise alarm morning sleep tired",
+    "setups": [
+      "Someone steals my blanket",
+      "Another alarm goes off",
+      "The drill starts at sunrise",
+      "A mosquito near my ear",
+      "The light comes on at 5 AM",
+      "My neighbor finds a drum"
+    ],
+    "replies": [
+      "I was having a nice dream",
+      "There will be a meeting",
+      "I just wanted to sleep",
+      "Who authorized this",
+      "My last nerve is awake",
+      "I'm filing a complaint"
+    ]
+  },
+  {
+    "key": "gym",
+    "cue": "fist",
+    "topic": "Everyday",
+    "art": [
+      "clay-21",
+      "campus-04",
+      "animals-15"
+    ],
+    "tags": "workout fitness gym morning run motivation strong",
+    "setups": [
+      "One last push-up",
+      "Leg day again",
+      "The stairs after a run",
+      "A new personal best in sight",
+      "Final lap of the track",
+      "My friend adds more weight"
+    ],
+    "replies": [
+      "I am stronger than yesterday",
+      "The playlist better deliver",
+      "This is character building",
+      "My muscles have questions",
+      "I can do hard things",
+      "Tomorrow we walk funny"
+    ]
+  },
+  {
+    "key": "bug",
+    "cue": "point",
+    "topic": "Tech",
+    "art": [
+      "campus-09",
+      "clay-24",
+      "animals-22"
+    ],
+    "tags": "bug error developer code debugging fix computer",
+    "setups": [
+      "A missing semicolon",
+      "An extra closing bracket",
+      "The wrong environment file",
+      "One capital letter",
+      "That mystery whitespace",
+      "A forgotten minus sign"
+    ],
+    "replies": [
+      "There is the little menace",
+      "That cost me my afternoon",
+      "Found the final boss",
+      "Three hours for this",
+      "Print that on a T-shirt",
+      "I would like my time back"
+    ]
+  },
+  {
+    "key": "teacher",
+    "cue": "point",
+    "topic": "Campus",
+    "art": [
+      "campus-09",
+      "animals-22",
+      "clay-24"
+    ],
+    "tags": "teacher answer exam college class smart lecture question",
+    "setups": [
+      "The one topic I studied",
+      "A question from my notes",
+      "The teacher asks for ideas",
+      "A doubt I can actually solve",
+      "My favorite theorem",
+      "The one slide I prepared"
+    ],
+    "replies": [
+      "I volunteer as tribute",
+      "Finally, my moment",
+      "Put me on the board",
+      "I have waited all semester",
+      "Somebody call on me",
+      "This is my entire syllabus"
+    ]
+  },
+  {
+    "key": "proof",
+    "cue": "point",
+    "topic": "Friends",
+    "art": [
+      "animals-22",
+      "campus-09",
+      "clay-24"
+    ],
+    "tags": "argument proof right chat receipts screenshot",
+    "setups": [
+      "The old screenshot resurfaces",
+      "The group chat has timestamps",
+      "My prediction comes true",
+      "The replay proves my point",
+      "Someone checks the facts",
+      "The missing receipt appears"
+    ],
+    "replies": [
+      "I rest my case",
+      "Exhibit A, your honor",
+      "I accept written apologies",
+      "Please update the minutes",
+      "Let the record show",
+      "That is what I said"
+    ]
+  },
+  {
+    "key": "look",
+    "cue": "point",
+    "topic": "Everyday",
+    "art": [
+      "clay-24",
+      "campus-09",
+      "animals-22"
+    ],
+    "tags": "attention discovery funny cat dog pet cute look",
+    "setups": [
+      "A dog wearing tiny shoes",
+      "A cat in a backpack",
+      "A squirrel carrying pizza",
+      "A duck in the hallway",
+      "A puppy at the bus stop",
+      "A bird on the microphone"
+    ],
+    "replies": [
+      "Everyone look right now",
+      "Pause the meeting",
+      "Important breaking news",
+      "This needs a documentary",
+      "The real star of the show",
+      "I found today's headline"
+    ]
+  },
+  {
+    "key": "reject",
+    "cue": "down",
+    "topic": "Campus",
+    "art": [
+      "campus-24",
+      "animals-17",
+      "clay-20"
+    ],
+    "tags": "school exam rejection homework assignment weekend monday",
+    "setups": [
+      "Extra class on Sunday",
+      "A test after lunch",
+      "Homework over the holidays",
+      "An 8 AM presentation",
+      "Mandatory Saturday lecture",
+      "Two exams on one day"
+    ],
+    "replies": [
+      "Motion denied",
+      "The committee says no",
+      "My calendar objects",
+      "That seems unnecessary",
+      "Please reconsider",
+      "I vote for a nap"
+    ]
+  },
+  {
+    "key": "crash",
+    "cue": "down",
+    "topic": "Tech",
+    "art": [
+      "campus-14",
+      "campus-19",
+      "clay-20"
+    ],
+    "tags": "laptop bug lost work code crash frustration error",
+    "setups": [
+      "The editor crashes",
+      "No backup found",
+      "My changes are gone",
+      "The laptop dies mid-save",
+      "The file is corrupted",
+      "I saved over the final copy"
+    ],
+    "replies": [
+      "So much for finishing early",
+      "My soul needs autosave",
+      "That was three hours of work",
+      "I need a long walk",
+      "Technology owes me dinner",
+      "There goes my evening plan"
+    ]
+  },
+  {
+    "key": "menu",
+    "cue": "down",
+    "topic": "Food",
+    "art": [
+      "animals-17",
+      "clay-09",
+      "campus-24"
+    ],
+    "tags": "hostel food dislike menu dinner lunch disappointed mess",
+    "setups": [
+      "Cold fries again",
+      "Raisins in the biryani",
+      "Watery coffee",
+      "The same curry all week",
+      "Someone finished the dessert",
+      "No chutney with dosa"
+    ],
+    "replies": [
+      "My taste buds resign",
+      "The review writes itself",
+      "I'm packing lunch tomorrow",
+      "Respectfully, no",
+      "The hunger will have to wait",
+      "This needs an investigation"
+    ]
+  },
+  {
+    "key": "nope",
+    "cue": "down",
+    "topic": "Hindi",
+    "art": [
+      "clay-20",
+      "campus-24",
+      "animals-17"
+    ],
+    "tags": "hindi friends annoyed plan no refusal",
+    "setups": [
+      "\"Subah paanch baje milte hain\"",
+      "\"Bas ek aur meeting\"",
+      "\"Kal bhi class hai\"",
+      "\"Chhota sa kaam hai\"",
+      "\"Notes phir se likho\"",
+      "\"Aaj bhi test hai\""
+    ],
+    "replies": [
+      "Mujhse na ho payega",
+      "Bilkul nahi",
+      "Yeh kya baat hui",
+      "Bas karo yaar",
+      "Mera jawab hai nahi",
+      "Mujhe ghar jaana hai"
+    ]
+  },
+  {
+    "key": "bestie",
+    "cue": "love",
+    "topic": "Friends",
+    "art": [
+      "clay-17",
+      "animals-23",
+      "clay-13"
+    ],
+    "tags": "love bestie cute friendship help kind wholesome support",
+    "setups": [
+      "My friend saves me a seat",
+      "Someone sends the notes",
+      "They remembered my birthday",
+      "My bestie checks on me",
+      "A friend waits after class",
+      "They brought my favorite snack"
+    ],
+    "replies": [
+      "Friendship level maxed",
+      "I'm keeping this human",
+      "My heart did a little dance",
+      "That's my person",
+      "A tiny act, a whole day made",
+      "Instant mood upgrade"
+    ]
+  },
+  {
+    "key": "food",
+    "cue": "love",
+    "topic": "Food",
+    "art": [
+      "campus-23",
+      "campus-18",
+      "animals-23"
+    ],
+    "tags": "food happy love pizza chai tea birthday cake coffee",
+    "setups": [
+      "Free pizza in the hostel",
+      "Chai delivered to my desk",
+      "Warm cookies after class",
+      "They brought extra dessert",
+      "My favorite dinner at home",
+      "The perfect cup of coffee"
+    ],
+    "replies": [
+      "I believe in miracles",
+      "This is my love language",
+      "Today gets five stars",
+      "Who needs a fancy vacation",
+      "Best part of my day",
+      "My heart and stomach agree"
+    ]
+  },
+  {
+    "key": "pets",
+    "cue": "love",
+    "topic": "Everyday",
+    "art": [
+      "animals-23",
+      "clay-17",
+      "animals-09"
+    ],
+    "tags": "pets dog cat cute love puppy kitten wholesome",
+    "setups": [
+      "A puppy falls asleep on me",
+      "The cat chooses my lap",
+      "A tiny paw holds my finger",
+      "My dog brings me a toy",
+      "A kitten follows me home",
+      "Two otters holding hands"
+    ],
+    "replies": [
+      "Cancel all my plans",
+      "My heart is a puddle",
+      "I live here now",
+      "The world is good again",
+      "Too cute to process",
+      "I need a bigger camera roll"
+    ]
+  },
+  {
+    "key": "sound",
+    "cue": "love",
+    "topic": "Telugu",
+    "art": [
+      "clay-13",
+      "clay-17",
+      "animals-23"
+    ],
+    "tags": "telugu cinema movie song music happy love friends",
+    "setups": [
+      "Favorite song vachindi",
+      "First day first show",
+      "Hero entry scene",
+      "Interval twist vachindi",
+      "Ee cinema super",
+      "Mana playlist start ayyindi"
+    ],
+    "replies": [
+      "Gunde full happy",
+      "Vere level ra",
+      "Repeat lo pettandi",
+      "Ee feeling chaalu",
+      "Naaku chaala nachindi",
+      "Idi mana moment"
+    ]
+  }
+]

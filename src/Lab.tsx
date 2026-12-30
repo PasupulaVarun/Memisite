@@ -85,16 +85,17 @@ export default function Lab({ path, seed }: { path: string; seed?: Project }) {
 function MediaPicker({ pick, close }: { pick: (source: Source) => void; close: () => void }) {
   const [search, set] = useState('');
   const [video, mode] = useState(false);
+  const [limit, setLimit] = useState(36);
   const visible = findMemes(search, 'All', undefined, video ? clips : artwork);
   return (
     <Dialog label="Choose media" close={close}>
       <div className="lab-picker">
         <h2>Choose media</h2>
         <div className="topic-chips">
-          <button aria-pressed={!video} onClick={() => mode(false)}>
+          <button aria-pressed={!video} onClick={() => {mode(false);setLimit(36)}}>
             Images
           </button>
-          <button aria-pressed={video} onClick={() => mode(true)}>
+          <button aria-pressed={video} onClick={() => {mode(true);setLimit(36)}}>
             Videos
           </button>
         </div>
@@ -104,16 +105,17 @@ function MediaPicker({ pick, close }: { pick: (source: Source) => void; close: (
           value={search}
           placeholder="Find a template…"
           aria-label="Find a template"
-          onChange={(e) => set(e.target.value)}
+          onChange={(e) => {set(e.target.value);setLimit(36)}}
         />
         <div>
-          {visible.map((m) => (
+          {visible.slice(0,limit).map((m) => (
             <button key={m.id} onClick={() => pick(mediaSource(m.id))}>
               <img src={m.poster} loading="lazy" alt="" />
               {m.name}
             </button>
           ))}
         </div>
+        {visible.length > limit && <button className="pill secondary" onClick={()=>setLimit(n=>n+36)}>More templates</button>}
         {!visible.length && <p>No matches. Try another search.</p>}
       </div>
     </Dialog>

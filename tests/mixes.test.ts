@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { mixes, MixDeck, pools } from '../src/mixes';
+import { matchText } from '../src/matchSearch';
+import { byId, findMemes } from '../src/catalog';
+import { mediaById } from '../src/project';
+import { cueIds } from '../reactionEngine';
+
+test('every original caption pairing resolves to a self-contained poster, library and editor source',()=>{
+  assert.equal(mixes.length,2016);
+  assert.equal(new Set(mixes.map(m=>m.id)).size,mixes.length);
+  assert.equal(new Set(mixes.map(m=>m.name)).size,mixes.length);
+  for (const item of mixes) {
+    assert.equal(byId.get(item.id),item);
+    assert.equal(mediaById.get(item.id),item);
+    const svg=readFileSync('public'+item.poster,'utf8');
+    assert.match(svg,/data:image\/jpeg;base64,\/9j/);
+    assert.doesNotMatch(svg,/href="https?:/);
+    assert.equal((svg.match(/<text /g)??[]).length>=2,true);
+  }
+  assert.equal(findMemes('','Image',undefined,undefined,'Meme Mix').filter(m=>m.id.startsWith('mix-')).length,2016);
+});
+test('each cue has 144 different matches, including across a shuffle refill',()=>{
+  const deck=new MixDeck(()=>.45);
+  for (const cue of cueIds) {
+    assert.equal(pools.get(cue)?.length,144);
+    const all=Array.from({length:144},()=>deck.next(cue));
+    assert.ok(all.every(m=>m.cue===cue));
+    assert.equal(new Set(all.map(m=>m.id)).size,144);
+    assert.notEqual(deck.next(cue).id,all.at(-1)?.id);
+    assert.equal(deck.next(cue,'not-a-theme').cue,cue);
+  }
+  assert.equal(deck.next('smile','Telugu').topic,'Telugu');
+});
+test('local situation search prefers relevant captions and leaves unknown queries empty',()=>{
+  assert.equal(matchText('All tests passed')[0].setup,'All tests passed');
+  assert.ok(matchText('my python code crashes').slice(0,6).some(m=>m.topic==='Tech'));
+  assert.equal(matchText('తెలుగు')[0].topic,'Telugu');
+  assert.equal(matchText('snooze')[0].pack,'sleep');
+  assert.deepEqual(matchText('zxwyunknown'),[]);
+  assert.deepEqual(matchText('   '),[]);
+});
